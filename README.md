@@ -322,4 +322,10 @@ Source-available, view-only. See [LICENSE](LICENSE). No commercial use or redist
 
 This is an **unofficial, non-commercial fan project**, made only as a technical demonstration. It is not affiliated with, endorsed by or sponsored by Marvel, Disney, Sony or Insomniac Games. Spider-Man, Captain America, Iron Man and all related names, characters and likenesses are trademarks and copyrighted material of their respective owners, and no rights to them are claimed. The bundled fonts are licensed under the SIL Open Font License (see `public/assets/ui/fonts/`).
 
-<div align="center"><sub>Made by <a href="https://github.com/galasulin">Gal Asulin</a> · Built with Claude Code</sub></div>
+<div align="center">
+
+**Built by [Gal Asulin](https://github.com/galasulin), IT Manager**
+
+<sub>Built with Claude Code</sub>
+
+</div>
