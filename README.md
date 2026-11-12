@@ -1,8 +1,12 @@
+<p align="center"><a href="https://galasulin.github.io/galstrike/"><img src="docs/showcase/hero.png" alt="GalStrike, an open-world 3D web-swinging game running in the browser" width="100%"></a></p>
+
 <div align="center">
 
 # GalStrike
 
-### An open-world 3D web-swinging game that runs in your browser
+**An open-world 3D web-swinging game that runs in a browser tab, built on Three.js and WebGL2.**
+
+🇬🇧 [English](README.md) · 🇮🇱 [עברית](README.he.md)
 
 <a href="https://galasulin.github.io/galstrike/"><img src="https://img.shields.io/badge/▶%20PLAY%20NOW-live%20in%20the%20browser-e3262f?style=for-the-badge" alt="Play now"/></a>
 
@@ -13,163 +17,193 @@
 ![Claude Code](https://img.shields.io/badge/Built%20with-Claude%20Code-D97757?style=flat-square&logo=anthropic&logoColor=white)
 ![Deploy](https://img.shields.io/github/actions/workflow/status/galasulin/galstrike/pages.yml?style=flat-square&label=GitHub%20Pages)
 
+[**Live demo**](https://galasulin.github.io/galstrike/) · [Screens](#screens) · [Architecture](#architecture) · [Tech](#technical-parameters)
+
 <img src="docs/screenshots/swing.webp" alt="Web-swinging down a Manhattan avenue in the GalStrike suit (real-time capture)" width="100%"/>
 <sub>Real-time gameplay capture · GalStrike suit</sub>
-
-**Swing across a procedural Manhattan, run up skyscrapers, stop street crimes and fight gangs, all in a browser tab.**<br/>
-No install, no plugins: about 51,000 lines of hand-structured JavaScript on top of Three.js.
-
-[**Play**](https://galasulin.github.io/galstrike/) · [Features](#-features) · [Screenshots](#%EF%B8%8F-screenshots) · [Controls](#-controls) · [Run locally](#-run-locally) · [Architecture](#%EF%B8%8F-architecture) · [עברית](#-בעברית)
 
 </div>
 
 ---
 
-## 📖 About
+## At a glance
 
-**GalStrike** is a real-time 3D action game in the browser. You traverse a Manhattan-style island built at load time from code: thousands of buildings, dressed rooftops, parks, Times Square, bridges, live traffic and crowds. On top of the traversal there is an open-world layer (research towers, districts, fast travel, collectibles, XP and a skill tree) and a melee combat system.
+| | |
+|---|---|
+| **Type** | Real-time 3D action game, open world, runs in the browser |
+| **Status** | Live on GitHub Pages, deployed on every push to `main` |
+| **Stack** | JavaScript (ES modules) · Three.js r186 · WebGL2 · N8AO · Vite 8 |
+| **My role** | Product owner and director; code written with Claude through Claude Code |
+| **Live demo** | [galasulin.github.io/galstrike](https://galasulin.github.io/galstrike/) |
+| **Languages** | English and Hebrew (full RTL interface) |
 
-The project is by **Gal Asulin** ([@galasulin](https://github.com/galasulin)). The code was written with **Claude** (Anthropic's AI model, working through Claude Code) under human direction, which is also what the project demonstrates: how far agentic AI development can go on a large, performance-critical codebase.
+## Screens
+
+<table>
+  <tr>
+    <td width="33%"><a href="public/assets/loading/01.webp"><img src="public/assets/loading/01.webp" width="100%"></a><br><sub><b>Midtown</b> · golden hour</sub></td>
+    <td width="33%"><a href="docs/screenshots/galstrike-rooftop-night.jpg"><img src="docs/screenshots/galstrike-rooftop-night.jpg" width="100%"></a><br><sub><b>Rooftop at night</b> · GalStrike suit, in-game capture</sub></td>
+    <td width="33%"><a href="docs/screenshots/gameplay-street.jpg"><img src="docs/screenshots/gameplay-street.jpg" width="100%"></a><br><sub><b>Street level</b> · live traffic and crowds</sub></td>
+  </tr>
+  <tr>
+    <td width="33%"><a href="public/assets/loading/02.webp"><img src="public/assets/loading/02.webp" width="100%"></a><br><sub><b>Times Square</b> · night, LED screens</sub></td>
+    <td width="33%"><a href="public/assets/loading/03.webp"><img src="public/assets/loading/03.webp" width="100%"></a><br><sub><b>Brooklyn Bridge</b> · sunrise</sub></td>
+    <td width="33%"><a href="public/assets/loading/04.webp"><img src="public/assets/loading/04.webp" width="100%"></a><br><sub><b>Central Park</b> · morning</sub></td>
+  </tr>
+  <tr>
+    <td width="33%"><a href="public/assets/loading/05.webp"><img src="public/assets/loading/05.webp" width="100%"></a><br><sub><b>Midtown</b> · noon</sub></td>
+    <td width="33%"><a href="public/assets/loading/06.webp"><img src="public/assets/loading/06.webp" width="100%"></a><br><sub><b>East River</b> · dusk</sub></td>
+    <td width="33%"><a href="docs/screenshots/galstrike-rooftop.jpg"><img src="docs/screenshots/galstrike-rooftop.jpg" width="100%"></a><br><sub><b>Midtown rooftop</b> · day, GalStrike suit</sub></td>
+  </tr>
+  <tr>
+    <td width="33%"><a href="docs/screenshots/galstrike-street.jpg"><img src="docs/screenshots/galstrike-street.jpg" width="100%"></a><br><sub><b>Avenue crossing</b> · buses, trucks, shop fronts</sub></td>
+    <td width="33%" colspan="2"><a href="docs/screenshots/suits-lineup.jpg"><img src="docs/screenshots/suits-lineup.jpg" width="100%"></a><br><sub><b>Suit line-up</b> · 8 of the 10 suits, in-game captures</sub></td>
+  </tr>
+</table>
+
+## What it is
+
+GalStrike is a real-time 3D action game in the browser. You traverse a Manhattan-style island that is generated on your machine at load time: thousands of buildings, dressed rooftops, parks, Times Square, bridges, traffic and crowds. On top of the traversal sits an open-world layer (research towers, districts, fast travel, collectibles, XP, a skill tree), a melee combat system, 8 story missions and 21 achievements.
+
+There is no install and no plugin. The project is also a demonstration of agentic AI development: the code was written by **Claude** (Anthropic's model, working through Claude Code) under human direction, on a large, performance-critical codebase of about 53,500 lines.
 
 > [!TIP]
 > **Best experience:** desktop Chrome or Edge with a dedicated GPU. On a laptop with two GPUs, set Chrome to the high-performance GPU (NVIDIA Control Panel → *Manage 3D settings* → *Program Settings* → Chrome → *High-performance NVIDIA processor*). The first load takes about a minute: the city is generated on your machine.
 
----
+## Key capabilities
 
-## ✨ Features
+**Traversal**
+- Physics-based web-swinging with release-and-launch, chained swings and momentum carried between them.
+- Wall-running, perching and parkour: stick to any facade, run up it, hop off it into a swing.
+- Web-zip and point-launch to highlighted anchor points, plus air web-dash, quick web boost and head-first dives.
+- Web tightrope (walk a strand between two perches) and web slingshot.
+- A custom animation system (skeleton, gait, clips and pose layers) drives a fully rigged character.
 
-### 🕸️ Traversal
-- **Physics-based web-swinging** with release-and-launch, chained swings and momentum carried between them.
-- **Wall-running, perching and parkour.** Stick to any facade, run up it, hop off it into a swing.
-- **Web-zip and point-launch** to highlighted anchor points, plus air web-dash, quick web boost and head-first dives.
-- **Web tightrope and web slingshot** for special movement.
-- A **custom animation state machine** (skeleton, gait, clips and pose layers) drives a fully rigged character.
+**A procedural city**
+- A Manhattan-style island with an authored street grid: Broadway, Greenwich Village, the Financial District, Central Park and Harlem.
+- Thousands of buildings with facades, dressed rooftops (water towers, HVAC, gardens, antennas), shop fronts, awnings and signage.
+- Landmarks: Times Square with LED screens and billboards, Grand Central, bridges, and a waterfront with far shores.
+- Living streets: traffic with junction logic, pedestrian crowds and pigeons.
 
-### 🏙️ A procedural city
-- A **Manhattan-style island** with an authored street grid: Broadway, Greenwich Village, the Financial District, Central Park and Harlem.
-- **Thousands of buildings** with facades, dressed rooftops (water towers, HVAC, gardens, antennas), shop fronts, awnings and signage.
-- **Landmarks:** Times Square with LED screens and billboards, Grand Central, bridges and a waterfront with far shores.
-- **Living streets:** traffic with junction logic, pedestrian crowds and pigeons.
+**Open-world gameplay**
+- 9 districts, each with a research tower to activate. Activating one reveals the district on the map and unlocks its subway station for fast travel.
+- Street crimes (muggings, bank alarms, car chases) spawn around the player.
+- Melee combat against three enemy types (melee, gunman, brute), with combos, dodges, web attacks, throws and finishers.
+- Progression: XP, levels, a skill tree, collectibles (backpacks), landmarks and a photo mode with filters and stickers.
+- Saved progress in the browser, a full pause menu (map, suits, skills, collectibles, settings) and a developer menu (`~`).
 
-### 🎮 Open-world gameplay
-- **9 districts**, each with a **research tower** to activate. Activating one reveals the district on the map and unlocks its subway station for **fast travel**.
-- **Street crimes** (muggings, bank alarms, car chases) spawn around you.
-- **Melee combat** against three enemy types (melee, gunman and brute), with combos, dodges, web attacks, throws and finishers.
-- **Progression:** XP, levels, a skill tree, collectibles (backpacks), landmarks and a **photo mode** with filters and stickers.
-- **Saved progress** in the browser, a full **pause menu** (map, suits, skills, collectibles, settings) and a **developer menu** (`~`).
+**Story missions, achievements and records**
+- 8 story missions against the *Static Crew*, a gang jamming the city's research towers, across Midtown, Hell's Kitchen, Chinatown, the Upper East Side, the Financial District and Harlem.
+- Objective types: reach a landmark, activate or sync a tower, stop crimes, defeat enemies, recover backpacks, photograph a landmark, and timed races through glowing rings above the avenues.
+- Scoring: objective points, time bonus, no-damage bonus and style points (combo and air time), then an S / A / B / C rank. Best score, rank and time are saved per mission; a live HUD shows timer, points and the current objective.
+- 21 achievements (two hidden) with a gold unlock toast, a sound and an XP reward.
+- Records: longest air time, top speed, best combo, best race times, distance swung, crimes stopped, enemies defeated and play time.
 
-### 📜 Story missions *(new)*
-- **8 story missions** against the *Static Crew*, a gang jamming the city's research towers, across Midtown, Hell's Kitchen, Chinatown, the Upper East Side, the Financial District and Harlem.
-- **Objective types:** reach a landmark, activate or sync a tower, stop crimes, defeat enemies, recover backpacks, photograph a landmark, and **timed races through glowing rings** above the avenues.
-- **Scoring:** objective points, a time bonus, a no-damage bonus and style points (combo and air time), then an **S / A / B / C rank**. Best score, rank and time are saved per mission, and a live HUD shows the timer, points and current objective.
+**Suits**
+- 10 suits recoloured live by a GPU shader: no extra textures, and switching never recompiles.
+- New emblems (lightning bolt, five-point star, Star of David, arc reactor) are signed-distance-field shapes drawn by the shader on the body, so they stay sharp at any resolution. Full list in [Suits](#suits).
 
-### 🏆 Achievements and records *(new)*
-- **21 achievements**, two of them hidden, with a gold unlock toast, a sound and an XP reward.
-- **Records:** longest air time, top speed, best combo, best race times, distance swung, crimes stopped, enemies defeated and play time.
+**Rendering**
+- Custom post-processing pipeline: cascaded shadow maps (up to 5 cascades), SSAO, screen-space GI, screen-space reflections, bloom, TAA, depth of field, motion blur and light shafts.
+- Time-of-day presets (morning, sunrise, day, sunset, dusk, night, overcast) plus rain, with wet streets and puddles.
+- Procedural sky and clouds, aerial-perspective fog out to the horizon, and facade glass that mirrors the player, cars and pedestrians.
 
-### 📱 Touch and tablets *(new)*
-- **On-screen controls** switch on with the first touch: a floating joystick, drag-to-look, Swing, Jump, Zip, Boost, Dive and Parkour buttons, a context **Use** button near towers, and a separate combat button set.
-- Pinch-zoom and scrolling are blocked, safe areas are respected, and phones in portrait get a *rotate your device* hint. Desktop is untouched.
+**Platform and performance**
+- Auto quality: on load the game reads the GPU name and picks a preset (low for integrated GPUs, medium for mid-range and APUs, high for dedicated GPUs). It re-checks on every load until a preset is chosen by hand.
+- Dynamic resolution: if frames stay slow for 2 seconds, internal resolution drops in 10% steps (down to 55%) and climbs back when there is headroom.
+- Shader warm-up: every program the game can draw is queued before the first frame, so materials do not stall the game the first time they come into view.
+- Smooth mouse look: raw, unaccelerated input (`unadjustedMovement`) plus a filter for the spurious pointer-lock spikes Chrome sometimes sends on Windows.
+- Gamepad support (Xbox / PlayStation standard mapping), including D-pad interact.
+- Touch and tablets: on-screen controls switch on with the first touch (floating joystick, drag-to-look, Swing, Jump, Zip, Boost, Dive and Parkour buttons, a context Use button near towers, a separate combat set). Pinch-zoom and scrolling are blocked, safe areas are respected, and phones in portrait get a *rotate your device* hint. Desktop is untouched.
 
-### 🇮🇱 English and Hebrew *(new)*
-- A complete **Hebrew interface** with right-to-left layout and bundled Hebrew fonts (**Secular One** for headings, **Heebo** for text). Switch live with the **EN / עב** toggle on the start screen or in Settings. Hebrew is picked automatically for Hebrew-language browsers, and `?lang=he` / `?lang=en` forces a language.
-
-### 🔊 Sound, time and weather *(new)*
+**Language, sound and setup**
+- A complete Hebrew interface with right-to-left layout and bundled Hebrew fonts (Secular One for headings, Heebo for text). Switch live with the EN / עב toggle on the start screen or in Settings. Hebrew is picked automatically for Hebrew-language browsers; `?lang=he` / `?lang=en` forces a language.
 - An original, procedurally made score with day and night layers that react to swinging speed, plus positional sirens and alarms.
-- The **start screen** has a sound panel (master, music and effects sliders, plus mute; <kbd>N</kbd> mutes in game) and a **time and weather picker**: day, morning, sunset, dusk, night or rain.
+- A start screen with a slow cinematic orbit around the hero, a sound panel (master, music and effects sliders, mute; <kbd>N</kbd> mutes in game) and a time and weather picker: day, morning, sunset, dusk, night or rain.
 
-### 🎨 Rendering
-- **Three.js WebGL2** with a custom post-processing pipeline: cascaded shadow maps (up to 5 cascades), SSAO, screen-space GI, screen-space reflections, bloom, TAA, depth of field, motion blur and light shafts.
-- **Time-of-day presets** (morning, sunrise, day, sunset, dusk, night and overcast) plus **rain**, with wet streets and puddles.
-- **Procedural sky and clouds**, atmospheric fog out to the horizon, and glass that mirrors the city.
+## Architecture
 
----
+![Architecture](docs/showcase/architecture.png)
 
-## 🦸 Suits
+`src/main.js` creates the WebGL2 renderer, scene and camera, then wires five module groups through small contracts written at the top of the file. `world/` builds the city procedurally at load and exposes `raycast` and `groundHeight` queries backed by a collision grid that mirrors the rendered geometry. `player/` runs the traversal state machine at 120 Hz substeps and feeds the animation layer. `render/` owns lighting, cascaded shadows, sky and the post-processing chain. `game/systems/` and `game/combat/` load lazily after the first frames and plug into the loop through `ctx.systems`; `ui/` draws the HUD, menus and touch controls on top.
 
-**Ten suits**, recoloured live by a GPU shader (no extra textures, and switching never recompiles). Pick them in **Pause → Suits** or from the start screen.
+### Flow
 
-<p align="center"><img src="docs/screenshots/suits-lineup.jpg" alt="GalStrike, Israel, Captain America, Iron Man, Classic, Stealth, Scarlet and Symbiote suits" width="100%"/></p>
-<p align="center"><sub>GalStrike · Israel · Captain America · Iron Man — Classic · Stealth · Scarlet · Symbiote (real in-game captures)</sub></p>
+```mermaid
+flowchart LR
+  subgraph Boot
+    HTML[index.html<br/>loading screen] --> MAIN[src/main.js]
+  end
+  MAIN --> WORLD[world/<br/>procedural city · traffic · crowds]
+  MAIN --> PLAYER[player/<br/>traversal · animation · webs]
+  MAIN --> RENDER[render/<br/>pipeline · shadows · sky · lighting]
+  MAIN --> SYS[game/systems/<br/>towers · crimes · suits · save · audio]
+  MAIN --> COMBAT[game/combat/<br/>enemies · moves · FX]
+  SYS --> UI[ui/<br/>HUD · pause menu · start screen]
+  MAIN -. each frame .-> LOOP((player → world → lighting<br/>→ HUD → systems → render))
+```
+
+**Frame pipeline** (from `src/render/pipeline.js`): scene (HDR, jittered) → sky (½ res) → AO (N8AO) → composite (sky + aerial perspective) → TAA → depth of field → motion blur → bloom → final (chromatic aberration, sharpen, ACES, grade, vignette, dither) → screen.
+
+| Module | Files | Lines | What it does |
+|---|---:|---:|---|
+| `src/world/` | 50 | 30,633 | City layout, buildings, facades, rooftops, Times Square, parks, bridges, waterfront, signage, collision, traffic and crowds |
+| `src/player/` | 21 | 8,332 | Traversal state machine, rope physics, web visuals, camera, input, animation rig and gait |
+| `src/game/` | 28 | 6,388 | Open-world systems (towers, crimes, missions, achievements, suits, progression, save, audio, photo mode) and combat |
+| `src/ui/` | 20 | 3,908 | HUD, minimap, pause-menu pages, start screen, i18n, touch controls |
+| `src/render/` | 13 | 3,853 | Post-processing pipeline, cascaded shadows, sky and clouds, time of day, quality presets, shader warm-up |
+| `src/` (root) | 2 | 387 | `main.js` (renderer, loop, dynamic resolution) and `shots.js` (deterministic capture poses) |
+
+## Technical parameters
+
+| Parameter | Value |
+|---|---|
+| Source | 134 files in `src/` (132 JavaScript ES modules, 2 CSS), 53,501 lines |
+| Runtime dependencies | `three` ^0.186.0, `n8ao` ^2.0.1, `@fontsource/secular-one`, `@fontsource-variable/heebo` |
+| Build | Vite ^8.3.0, `build.target: esnext`; base path `/galstrike/` when `GH_PAGES=1` |
+| Node.js (local build) | 20.19+ or 22.12+; CI builds on Node 22 |
+| Graphics API | WebGL2, reversed depth buffer, camera far plane 150 km, pixel ratio capped at 1.5 |
+| World size | Island about 6.8 km × 1.45 km, axes in metres |
+| Traversal physics | 120 Hz substeps, gravity 24 m/s², speed cap 45 m/s; tightrope length 6 to 120 m, max incline 30° |
+| Collision | Box, cylinder/frustum, ramp and height-field primitives in a uniform XZ grid, traversed with a 2D DDA; matches rendered geometry to under 2 cm |
+| Shadow presets | Low: 2 cascades, 1024², 500 m · Medium: 3 cascades, 2048², 900 m · High: 5 cascades, 2048², 3,000 m plus a 2048² character cascade |
+| Quality presets | 3 (`low`, `med`, `high`), auto-selected from the GPU renderer string; overridable with `?q=` |
+| Dynamic resolution | 2 s averaging window, 10% steps between 55% and 100%, 4 s cooldown between resizes |
+| Draw-call batching | Static per-tile meshes merged into 512 m super-tiles sharing one buffer set |
+| Assets | 84 files, about 140 MB: city textures 68 MB (44 files), NPC data 12 MB, `vehicles.glb` 8.1 MB, character model 9.9 MB, enemy model 3.5 MB, character textures 29 MB, audio 8.0 MB, loading stills 1.2 MB |
+| Audio | Web Audio API; 4 synchronised music stems (72 BPM × 64 bars, 213 s each, 44.1 kHz OGG), 4 SFX sprites with 41 sound definitions, HRTF positional loops |
+| Persistence | One JSON blob in `localStorage`, debounced writes |
+| Input | Keyboard + mouse (Pointer Lock), Gamepad API (standard mapping), touch |
+| Hosting | GitHub Pages via GitHub Actions (`actions/deploy-pages@v4`) on every push to `main` |
+| Browser support | Any WebGL2 browser; desktop Chrome or Edge with a dedicated GPU recommended |
+
+## Engineering decisions
+
+- **City generated at load, not shipped as a mesh** → the island, buildings and rooftops come from code and a seeded layout, so the download stays at textures and a few models. Trade-off: the first load takes about a minute on the player's machine.
+- **Collision built from the same calls that emit triangles** → every solid is registered as an exact primitive when its geometry is created, so web anchors, wall-runs and footing agree with the screen. Trade-off: every new world element must register its own collision.
+- **Cascaded shadows through global shader-chunk overrides** → all built-in lit materials get CSM without per-material setup. Trade-off: no other shadow-casting directional light may be added before the CSM lights.
+- **Super-tile merging instead of `BatchedMesh`** → `BatchedMesh` multi-draws stalled the GPU process under Chrome/ANGLE (about 2 fps), so tiles share merged buffers and draw in one call when their state matches. Trade-off: the largest geometries stay per-tile to keep peak memory down.
+- **Shader warm-up before the first frame** → programs link in parallel on driver threads (`KHR_parallel_shader_compile`) instead of freezing the game for 0.2 to 6 s on first use. Trade-off: a longer loading screen.
+- **Lazy-loaded game systems and combat** → the open world and combat load after the first frames, and a failure there never blocks traversal. Trade-off: the loading screen waits for them before it fades out.
+
+## Suits
+
+Pick suits in **Pause → Suits** or from the start screen.
 
 | Suit | Look | Emblem / detail |
 |---|---|---|
-| ⚡ **GalStrike Suit** *(new)* | Matte black with **glowing neon-turquoise web lines** | Glowing **lightning bolt**, the signature suit |
-| 🇮🇱 **Israel Suit** *(new)* | Flag white and deep blue | **Star of David** on chest and back |
-| ⭐ **Captain America Suit** *(new)* | Navy and red | White **star** |
-| 🔴 **Iron Man Suit** *(new)* | Hot-rod red and gold metal | Glowing **arc reactor** |
-| **Classic Suit** *(new)* | Bright red and royal blue | Bold black web |
-| **Stealth Suit** *(new)* | Matte graphite | Lenses glow green |
-| **Scarlet Suit** *(new)* | Deep scarlet with black panels | Black spider emblem |
+| ⚡ **GalStrike Suit** | Matte black with glowing neon-turquoise web lines | Glowing lightning bolt, the signature suit |
+| 🇮🇱 **Israel Suit** | Flag white and deep blue | Star of David on chest and back |
+| ⭐ **Captain America Suit** | Navy and red | White star |
+| 🔴 **Iron Man Suit** | Hot-rod red and gold metal | Glowing arc reactor |
+| **Classic Suit** | Bright red and royal blue | Bold black web |
+| **Stealth Suit** | Matte graphite | Lenses glow green |
+| **Scarlet Suit** | Deep scarlet with black panels | Black spider emblem |
 | **Advanced Suit** | Red / navy / white | The default suit |
 | **Iron Spider** | Crimson and gold armour | Unlocks at level 5 |
 | **Symbiote Suit** | Wet black with a white emblem | Procedural veins, heavy black webs |
 
-The new emblems (lightning bolt, five-point star, Star of David, arc reactor) are signed-distance-field shapes drawn by the shader directly on the character's body, so they stay sharp at any resolution.
-
----|---|---|
-| **Advanced Suit** | Red / navy / white | The default suit |
-| **Iron Spider** | Crimson and gold armour | Unlocks at level 5 |
-| **Symbiote Suit** | Wet black with a white emblem | Procedural veins, heavy black webs |
-| 🇮🇱 **Israel Suit** | Flag white and deep blue | **Star of David** emblem on chest and back *(new in GalStrike)* |
-| ⭐ **Captain America Suit** | Navy and red | White **star** emblem *(new in GalStrike)* |
-| 🔴 **Iron Man Suit** | Hot-rod red and gold metal | Glowing **arc reactor** *(new in GalStrike)* |
-
-The new emblems (five-point star, Star of David, arc reactor) are signed-distance-field shapes drawn by the shader on the character's body, so they stay sharp at any resolution.
-
----
-
-## 🖼️ Screenshots
-
-<p align="center"><img src="public/assets/loading/01.webp" alt="Swinging through Midtown at golden hour" width="100%"/></p>
-<p align="center"><sub><b>Midtown · golden hour</b></sub></p>
-
-<p align="center"><img src="docs/screenshots/galstrike-rooftop-night.jpg" alt="The GalStrike suit glowing on a Midtown rooftop at night" width="100%"/></p>
-<p align="center"><sub><b>The GalStrike suit on a Midtown rooftop at night</b> · real in-game capture</sub></p>
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/gameplay-street.jpg" alt="Street level in Midtown"/><p align="center"><sub><b>Street level · live traffic and crowds</b></sub></p></td>
-    <td width="50%"><img src="docs/screenshots/galstrike-rooftop.jpg" alt="Rooftop in Midtown"/><p align="center"><sub><b>Midtown rooftop · GalStrike suit</b></sub></p></td>
-  </tr>
-</table>
-
-<table>
-  <tr>
-    <td width="50%"><img src="public/assets/loading/02.webp" alt="Times Square at night"/><p align="center"><sub><b>Times Square · night</b></sub></p></td>
-    <td width="50%"><img src="public/assets/loading/03.webp" alt="Brooklyn Bridge at sunrise"/><p align="center"><sub><b>Brooklyn Bridge · sunrise</b></sub></p></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="public/assets/loading/04.webp" alt="Central Park in the morning"/><p align="center"><sub><b>Central Park · morning</b></sub></p></td>
-    <td width="50%"><img src="public/assets/loading/05.webp" alt="Midtown at noon"/><p align="center"><sub><b>Midtown · noon</b></sub></p></td>
-  </tr>
-  <tr>
-    <td colspan="2"><img src="public/assets/loading/06.webp" alt="East River at dusk"/><p align="center"><sub><b>East River · dusk</b></sub></p></td>
-  </tr>
-</table>
-
----
-
-## ⚡ What GalStrike adds
-
-| Area | Change |
-|---|---|
-| **Start screen** | A GalStrike title screen with a slow cinematic orbit around the hero. Play, Suits and Settings, driven by mouse, keyboard or gamepad. |
-| **New suits** | GalStrike (glowing neon web lines), Israel, Captain America, Iron Man, Classic, Stealth and Scarlet, with new procedural emblems and emissive details. |
-| **Gamepad interact** | Hold D-pad Up (or X / Square outside combat) to activate towers and interact. |
-| **Auto quality** | On load the game reads the GPU name and picks a preset (low for integrated GPUs, medium for mid-range and APUs, high for dedicated GPUs). It re-checks on every load, so when the browser moves to the dedicated GPU the preset follows, until you choose one by hand. |
-| **Dynamic resolution** | If frames stay slow for 2 seconds, internal resolution drops in 10% steps (down to 55%), and climbs back when there is headroom. |
-| **Smooth mouse look** | Raw, unaccelerated mouse input (`unadjustedMovement`), plus a filter for the bogus pointer-lock spikes Chrome sometimes sends on Windows, which used to throw the camera around. |
-| **Story missions** | 8-mission chain with races, scoring, ranks and saved bests, plus a Missions page in the pause menu. |
-| **Achievements** | 21 achievements, a Records panel and gold unlock toasts. |
-| **Touch controls** | Full on-screen controls for tablets and phones. |
-| **Hebrew UI** | Full RTL Hebrew translation with Secular One and Heebo fonts, switchable live. |
-| **Start screen setup** | Time and weather picker, sound sliders and mute. |
-| **Live demo** | Asset URLs are base-path aware, and a GitHub Actions workflow builds and deploys to GitHub Pages on every push. |
-
----
-
-## 🎮 Controls
+## Controls
 
 <table>
 <tr><th>Action</th><th>⌨️ Keyboard and mouse</th><th>🎮 Gamepad (Xbox / PlayStation)</th></tr>
@@ -191,9 +225,7 @@ The new emblems (five-point star, Star of David, arc reactor) are signed-distanc
 > [!NOTE]
 > **Gamepad:** connect it before opening the game, then press any button. Browsers only expose a controller after its first input.
 
----
-
-## 🚀 Run locally
+## Run locally
 
 **Requirements:** [Node.js](https://nodejs.org) 20.19+ or 22.12+, and a WebGL2 browser (desktop Chrome or Edge recommended).
 
@@ -233,58 +265,7 @@ npm run preview    # serve the build on http://127.0.0.1:4173
 
 </details>
 
----
-
-## 🏗️ Architecture
-
-```mermaid
-flowchart LR
-  subgraph Boot
-    HTML[index.html<br/>loading screen] --> MAIN[src/main.js]
-  end
-  MAIN --> WORLD[world/<br/>procedural city · traffic · crowds]
-  MAIN --> PLAYER[player/<br/>traversal · animation · webs]
-  MAIN --> RENDER[render/<br/>pipeline · shadows · sky · lighting]
-  MAIN --> SYS[game/systems/<br/>towers · crimes · suits · save · audio]
-  MAIN --> COMBAT[game/combat/<br/>enemies · moves · FX]
-  SYS --> UI[ui/<br/>HUD · pause menu · start screen]
-  MAIN -. each frame .-> LOOP((player → world → lighting<br/>→ HUD → systems → render))
-```
-
-| Module | Lines | What it does |
-|---|---:|---|
-| `src/world/` | ~30,600 | City layout, buildings, facades, rooftops, Times Square, parks, bridges, waterfront, signage, traffic and crowds |
-| `src/player/` | ~8,300 | Traversal state machine, rope physics, web visuals, camera, animation rig and gait |
-| `src/game/` | ~5,800 | Open-world systems (towers, crimes, suits, progression, save, audio, photo mode) and combat |
-| `src/render/` | ~3,800 | Post-processing pipeline, cascaded shadows, sky and clouds, time of day, quality presets |
-| `src/ui/` | ~1,900 | HUD, minimap, pause-menu pages and the start screen |
-
-**126 source files · about 51,000 lines of JavaScript · about 140 MB of assets** (models, textures, audio and fonts).
-
-<details>
-<summary><b>Project layout</b></summary>
-
-```text
-galstrike/
-├─ index.html                 # loading screen + entry
-├─ vite.config.js             # base path switch for GitHub Pages
-├─ public/assets/             # character / enemy models, city textures, audio, fonts, loading stills
-├─ src/
-│  ├─ main.js                 # renderer, scene, main loop, dynamic resolution
-│  ├─ world/                  # procedural Manhattan (city, buildings, rooftops, npc/ …)
-│  ├─ player/                 # traversal/, anim/, input, camera, webs
-│  ├─ render/                 # pipeline, csm, sky, lighting, quality
-│  ├─ game/systems/           # towers, crimes, suits, progression, save, audio …
-│  ├─ game/combat/            # combat loop, enemies, moves, FX
-│  └─ ui/                     # hud, menus/ (pause, map, suits, settings, title)
-└─ .github/workflows/pages.yml
-```
-
-</details>
-
----
-
-## 🛣️ Roadmap
+## Roadmap
 
 - [x] Gamepad binding for *interact* (tower activation)
 - [x] Touch controls for phones and tablets
@@ -294,38 +275,39 @@ galstrike/
 - [x] Full Hebrew interface (RTL, Secular One + Heebo)
 - [ ] Leaderboards
 
----
+## Repository layout
 
-## 🇮🇱 בעברית
+```text
+galstrike/
+├─ index.html                 # loading screen + entry
+├─ vite.config.js             # base path switch for GitHub Pages
+├─ package.json
+├─ public/assets/             # character / enemy models, city textures, NPC data, audio, fonts, loading stills
+├─ src/
+│  ├─ main.js                 # renderer, scene, main loop, dynamic resolution
+│  ├─ shots.js                # deterministic camera poses for captures
+│  ├─ world/                  # procedural Manhattan (layout, city, buildings, rooftops, collision, npc/ …)
+│  ├─ player/                 # traversal/, anim/, input, camera, webs
+│  ├─ render/                 # pipeline, csm, sky, lighting, quality, warmup
+│  ├─ game/systems/           # towers, crimes, missions, achievements, suits, progression, save, audio …
+│  ├─ game/combat/            # combat loop, enemies, moves, FX
+│  └─ ui/                     # hud, i18n, touch, menus/ (pause, map, suits, settings, title …)
+├─ docs/screenshots/          # README captures and the swing animation
+└─ .github/workflows/pages.yml
+```
 
-**GalStrike** הוא משחק תלת-ממד בעולם פתוח שרץ ישירות בדפדפן: מתנדנדים על קורים מעל מנהטן, רצים על גורדי שחקים, עוצרים פשעים ברחובות ונלחמים בכנופיות. בלי התקנה.
+## Privacy & scope
 
-- 🕸️ **תנועה:** סווינג מבוסס פיזיקה, ריצה על קירות, זינוק לנקודות, צלילה וחבל קורים.
-- 🏙️ **עיר שנבנית מקוד:** אלפי בניינים, גגות, פארקים, טיימס סקוור, גשרים, תנועה והולכי רגל.
-- 🎮 **עולם פתוח:** 9 רובעים עם מגדלים להפעלה, נסיעה מהירה ברכבת, פשעים ברחובות, קרבות, XP, עץ כישורים ומצב צילום.
-- 🦸 **10 חליפות**, ביניהן חליפת החתימה **GalStrike** עם קווי ניאון זוהרים, **חליפת ישראל** עם מגן דוד, **Captain America** ו-**Iron Man** עם כור ארק זוהר.
-- 📜 **8 משימות סיפור** עם מרוצים, ניקוד ודירוג S/A/B/C, ו-**21 הישגים** ושיאים.
-- 📱 **תמיכה במגע ובטאבלטים** עם ג'ויסטיק וכפתורים על המסך.
-- 🔊 **סאונד, שעה ומזג אוויר** מתפריט הפתיחה.
-- 🇮🇱 **ממשק מלא בעברית** מימין לשמאל, עם פונטים Secular One ו-Heebo, ומעבר בין עברית לאנגלית בלחיצה.
-- ⚡ **ביצועים:** בחירת איכות אוטומטית לפי כרטיס המסך, רזולוציה דינמית, ותנועת מצלמה חלקה (קלט עכבר גולמי).
+- The game runs entirely in the browser. There is no backend and no account; progress and settings are stored only in the player's own `localStorage`.
+- All assets, including fonts, are served from the same origin. The Hebrew fonts are bundled from npm, never fetched from a CDN.
+- The deployed build is a non-commercial technical demonstration.
 
-**▶ [לשחק עכשיו](https://galasulin.github.io/galstrike/)**. מומלץ מחשב עם כרטיס מסך נפרד. הטעינה הראשונה לוקחת כדקה.
-
-פרויקט של **גל אסולין**. הקוד נכתב באמצעות **Claude** (Claude Code) בהכוונת אדם.
-
----
-
-## ⚖️ License and disclaimer
+## License and disclaimer
 
 Source-available, view-only. See [LICENSE](LICENSE). No commercial use or redistribution without written permission.
 
 This is an **unofficial, non-commercial fan project**, made only as a technical demonstration. It is not affiliated with, endorsed by or sponsored by Marvel, Disney, Sony or Insomniac Games. Spider-Man, Captain America, Iron Man and all related names, characters and likenesses are trademarks and copyrighted material of their respective owners, and no rights to them are claimed. The bundled fonts are licensed under the SIL Open Font License (see `public/assets/ui/fonts/`).
 
-<div align="center">
+---
 
-**Built by [Gal Asulin](https://github.com/galasulin), IT Manager**
-
-<sub>Built with Claude Code</sub>
-
-</div>
+<div align="center"><b>Built by <a href="https://github.com/galasulin">Gal Asulin</a>, IT Manager</b></div>
