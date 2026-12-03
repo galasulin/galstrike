@@ -14,7 +14,7 @@
 ![WebGL2](https://img.shields.io/badge/WebGL2-990000?style=flat-square&logo=webgl&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES2023-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
-![Claude Code](https://img.shields.io/badge/Built%20with-Claude%20Code-D97757?style=flat-square&logo=anthropic&logoColor=white)
+![AI agents](https://img.shields.io/badge/Built%20with-AI%20coding%20agents-D97757?style=flat-square)
 ![Deploy](https://img.shields.io/github/actions/workflow/status/galasulin/galstrike/pages.yml?style=flat-square&label=GitHub%20Pages)
 
 [**דמו חי**](https://galasulin.github.io/galstrike/) · [מסכים](#מסכים) · [ארכיטקטורה](#ארכיטקטורה) · [טכנולוגיה](#פרמטרים-טכניים)
@@ -35,7 +35,7 @@
 | **סוג** | משחק פעולה בתלת-ממד בזמן אמת, עולם פתוח, רץ בדפדפן |
 | **סטטוס** | באוויר ב-GitHub Pages, נפרס אוטומטית בכל push ל-`main` |
 | **סטאק** | JavaScript (ES modules) · Three.js r186 · WebGL2 · N8AO · Vite 8 |
-| **התפקיד שלי** | בעלים והכוונת המוצר; הקוד נכתב עם Claude דרך Claude Code |
+| **התפקיד שלי** | בעלים והכוונת המוצר; הקוד נכתב בעזרת סוכני AI בהכוונה שלי |
 | **דמו חי** | [galasulin.github.io/galstrike](https://galasulin.github.io/galstrike/) |
 | **שפות** | אנגלית ועברית (ממשק RTL מלא) |
 
@@ -67,7 +67,7 @@
 
 GalStrike הוא משחק פעולה בתלת-ממד שרץ בזמן אמת בדפדפן. נעים על אי בסגנון מנהטן שנבנה מקוד על המחשב של השחקן בזמן הטעינה: אלפי בניינים, גגות מאובזרים, פארקים, טיימס סקוור, גשרים, תנועת כלי רכב והולכי רגל. מעל מערכת התנועה יושבת שכבת עולם פתוח (מגדלי מחקר, רובעים, נסיעה מהירה, פריטי איסוף, XP ועץ כישורים), מערכת קרב פנים אל פנים, 8 משימות סיפור ו-21 הישגים.
 
-אין התקנה ואין תוסף. הפרויקט הוא גם הדגמה של פיתוח מבוסס סוכני AI: הקוד נכתב על ידי **Claude** (המודל של Anthropic, דרך Claude Code) בהכוונת אדם, על בסיס קוד גדול ורגיש לביצועים של כ-53,500 שורות.
+אין התקנה ואין תוסף. הפרויקט הוא גם הדגמה של פיתוח מבוסס סוכני AI: הקוד נכתב על ידי **סוכני AI** בהכוונת אדם, על בסיס קוד גדול ורגיש לביצועים של כ-53,500 שורות.
 
 > [!TIP]
 > **החוויה הטובה ביותר:** Chrome או Edge במחשב שולחני עם כרטיס מסך נפרד. במחשב נייד עם שני כרטיסי מסך, יש להגדיר ל-Chrome את כרטיס הביצועים (NVIDIA Control Panel ← *Manage 3D settings* ← *Program Settings* ← Chrome ← *High-performance NVIDIA processor*). הטעינה הראשונה לוקחת כדקה: העיר נבנית על המחשב שלכם.
