@@ -14,7 +14,7 @@
 ![WebGL2](https://img.shields.io/badge/WebGL2-990000?style=flat-square&logo=webgl&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES2023-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
-![Claude Code](https://img.shields.io/badge/Built%20with-Claude%20Code-D97757?style=flat-square&logo=anthropic&logoColor=white)
+![AI agents](https://img.shields.io/badge/Built%20with-AI%20coding%20agents-D97757?style=flat-square)
 ![Deploy](https://img.shields.io/github/actions/workflow/status/galasulin/galstrike/pages.yml?style=flat-square&label=GitHub%20Pages)
 
 [**Live demo**](https://galasulin.github.io/galstrike/) · [Screens](#screens) · [Architecture](#architecture) · [Tech](#technical-parameters)
@@ -33,7 +33,7 @@
 | **Type** | Real-time 3D action game, open world, runs in the browser |
 | **Status** | Live on GitHub Pages, deployed on every push to `main` |
 | **Stack** | JavaScript (ES modules) · Three.js r186 · WebGL2 · N8AO · Vite 8 |
-| **My role** | Product owner and director; code written with Claude through Claude Code |
+| **My role** | Product owner and director; code written with AI coding agents under my direction |
 | **Live demo** | [galasulin.github.io/galstrike](https://galasulin.github.io/galstrike/) |
 | **Languages** | English and Hebrew (full RTL interface) |
 
@@ -65,7 +65,7 @@
 
 GalStrike is a real-time 3D action game in the browser. You traverse a Manhattan-style island that is generated on your machine at load time: thousands of buildings, dressed rooftops, parks, Times Square, bridges, traffic and crowds. On top of the traversal sits an open-world layer (research towers, districts, fast travel, collectibles, XP, a skill tree), a melee combat system, 8 story missions and 21 achievements.
 
-There is no install and no plugin. The project is also a demonstration of agentic AI development: the code was written by **Claude** (Anthropic's model, working through Claude Code) under human direction, on a large, performance-critical codebase of about 53,500 lines.
+There is no install and no plugin. The project is also a demonstration of agentic AI development: the code was written by **AI coding agents** under human direction, on a large, performance-critical codebase of about 53,500 lines.
 
 > [!TIP]
 > **Best experience:** desktop Chrome or Edge with a dedicated GPU. On a laptop with two GPUs, set Chrome to the high-performance GPU (NVIDIA Control Panel → *Manage 3D settings* → *Program Settings* → Chrome → *High-performance NVIDIA processor*). The first load takes about a minute: the city is generated on your machine.
