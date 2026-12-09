@@ -43,7 +43,7 @@ export function initSystems(ctx) {
   // (GalStrike) first run: pick a preset that fits the GPU (integrated GPUs choke on 'high': 5 shadow cascades, SSGI, SSR)
   // Re-checked every load until the player picks a preset by hand (qualityManual): on laptops the browser can move from
   // the integrated GPU to the discrete one (Windows graphics settings), and the preset should follow.
-  if (save.persistent && !save.state.settings.qualityManual) {
+  if (save.persistent && !save.state.settings.qualityManual && !q.has('q')) { // an explicit ?q= wins
     const tier = detectGpuTier(ctx.renderer), st = save.state.settings;
     if (st.qualityAuto !== tier) {
       st.qualityAuto = tier; st.quality = tier; st.renderScale = tier === 'low' ? 0.8 : 1;
