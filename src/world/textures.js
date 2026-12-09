@@ -104,7 +104,7 @@ export async function loadCityTextures(renderer) {
   const names = ['asphalt_col', 'asphalt_nrm', 'asphalt_macro', 'sidewalk_col', 'sidewalk_nrm', 'walls_col.jpg', 'walls_nrm.webp', 'walls_hao.jpg', 'curb_col.webp', 'asphalt_decals.webp', // (textures r2) nrm: lossless webp (was a 20 MB png); granite curb; (textures r3) road repair decals
     'interiors', 'signs', 'markings', 'leaves', 'grass_col', 'grass_nrm', 'water_nrm', 'noise', 'detail_nrm'];
   const prog = makeProgress();
-  const ims = Object.fromEntries(await Promise.all(names.map(async n => [n.replace(/\..*/, ''), await loadImage(n.includes('.') ? n : n + '.png', prog)])));
+  const ims = Object.fromEntries(await Promise.all(names.map(async n => [n.replace(/\..*/, ''), await loadImage(n.includes('.') ? n : n + '.webp', prog)])));
   prog.end();
   const markRects = await (await fetch(BASE + 'markings.json')).json();
   const T = {
