@@ -50,6 +50,7 @@ export function createSettingsPage(sys) {
     else if (cat === 'controls') main.innerHTML = `<div class="sys-h3">${t('set.cat.controls')}</div>
       ${range('mouseSensitivity', 0.2, 3, 0.05, 'set.sens', 'set.sens.sub', FMT.mouseSensitivity)}
       ${seg('invertY', offOn, 'set.invertY', 'set.invertY.sub')}
+      ${seg('smoothLook', [O('0', 'off'), O('0.05', 'low'), O('0.1', 'medium'), O('0.18', 'high')], 'set.smooth', 'set.smooth.sub')}
       <div class="sys-h3" style="margin-top:28px">${t('set.binds')}</div>
       <div class="sys-binds"><div class="h">${t('set.binds.action')}</div><div class="h k">${t('set.binds.kbm')}</div><div class="h k">${t('set.binds.pad')}</div>
       ${[['move', 'W A S D', 'pad.ls'], ['camera', 'k.mouse', 'pad.rs'], ['swing', 'k.rmb', 'R2'], ['parkourWall', 'Shift', 'R2'], ['parkour', 'k.rmb', 'pad.r2ground'],

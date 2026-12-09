@@ -8,7 +8,7 @@ export const DEFAULT_SETTINGS = {
   quality: 'high', renderScale: 1, mouseSensitivity: 1, invertY: false,
   // (user r-mixdefaults) the user's tuned mix (80 / 4 / 16 / 10 / 6 %) is baked into audio.js TRIM: it is now 100 / 70 / 70 / 70 / 70
   masterVolume: 1, musicVolume: 0.7, sfxVolume: 0.7, ambienceVolume: 0.7, uiVolume: 0.7,
-  audioV: 3, // settings older than 3 used the old volume scale: the audio sliders are reset to these defaults once on load
+  audioV: 3, smoothLook: 0, // (GalStrike) mouse-look glide time (s), Settings > Controls 'Smooth camera' (camera.js lookSmooth) // settings older than 3 used the old volume scale: the audio sliders are reset to these defaults once on load
   showPins: true, minimalHud: false, subtitles: true, fovOffset: 0, motionBlur: 1, dof: 1, hudScale: 1, subtitleSize: 1,
   timeOfDay: 'day', // (lighting2 r3) fixed preset: day | morning | sunrise | sunset | dusk | night | overcast
   puddles: true, // (user r-nopuddles) water / wet patches on the ground in dry weather (rain always wets the streets)
