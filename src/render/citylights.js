@@ -35,6 +35,7 @@ const SPAN = CL_CELL * CL_N;
 export const CL_UN = 16; // (r13) uniform-array fallback: lights per frame around the player
 const unifArr = new Float32Array(CL_UN * 16 + 4);
 let unifUsed = false;
+let globalNosh = false; // (GalStrike) CITYL_NOSH already in every lit program (16-unit GPUs, installCityLightChunks)
 
 const dataArr = new Float32Array(CL_MAXL * 16);
 const dataTex = new THREE.DataTexture(dataArr, 1024, CL_MAXL / 256, THREE.RGBAFormat, THREE.FloatType);
@@ -331,7 +332,7 @@ function fixPrograms() {
       if (!bad.has(pr.currentProgram) && !(pr.programs && [...pr.programs.values()].some(p => bad.has(p)))) continue;
       seen.add(m);
       const d = m.defines || (m.defines = {});
-      if (!('CITYL_NOSH' in d)) d.CITYL_NOSH = '';
+      if (!('CITYL_NOSH' in d) && !globalNosh) d.CITYL_NOSH = '';
       else if (!('CITYL_UNIF' in d)) { d.CITYL_UNIF = ''; unifUsed = true; }
       else if (!('CITYL_OFF' in d)) d.CITYL_OFF = ''; else continue;
       m.needsUpdate = true;
@@ -349,8 +350,13 @@ export function installCityLightChunks(renderer = null, scene = null) {
   const src = SC.lights_fragment_begin, at = src.indexOf('#if defined( RE_IndirectDiffuse )');
   if (at < 0) { console.error('[citylights] could not patch lights_fragment_begin'); return; }
   if (!src.includes('clWP')) SC.lights_fragment_begin = src.slice(0, at) + GLSL_APPLY + src.slice(at);
+  // (GalStrike) GPUs with 16 fragment texture units (ANGLE D3D11 = Chrome / Edge on Windows, Apple Metal): start without
+  // the city-light shadow sampler instead of compiling every program, failing the link and recompiling (fixPrograms).
+  // The failed first links cost 10-40 s of loading on Windows. Heavier materials still step on to CITYL_UNIF there.
+  const lowUnits = !!renderer && renderer.capabilities.maxTextures <= 16; globalNosh = lowUnits;
   for (const k of ['standard', 'physical', 'lambert', 'phong', 'toon']) {
     const lib = THREE.ShaderLib[k]; if (!lib) continue;
+    if (lowUnits && !lib.fragmentShader.includes('#define CITYL_NOSH')) lib.fragmentShader = '#define CITYL_NOSH' + String.fromCharCode(10) + lib.fragmentShader;
     lib.uniforms.cityL = { value: cityLightsShared };
     lib.uniforms.cityLU = { value: unifArr }; // (r13) shared by reference (typed arrays are not cloned per material)
     if (!lib.fragmentShader.startsWith('#define USE_CITYL')) lib.fragmentShader = '#define USE_CITYL\n' + lib.fragmentShader;

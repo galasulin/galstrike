@@ -62,14 +62,16 @@ export async function buildCity({ scene, renderer }) {
     ],
   });
   await tick('gen', 'build');
-  const sqd = dressSquares(gen, blocks); console.log('[city] (layout2 r4) square dressing', JSON.stringify(sqd)); // Broadway bow-tie plazas
+  const sqd = dressSquares(gen, blocks); console.log('[city] (layout2 r4) square dressing', JSON.stringify(sqd)); TT.push('squares ' + (performance.now() - t0).toFixed(0)); // Broadway bow-tie plazas
   const heroRect = gen.excluded[0] ? { ...gen.excluded[0], x0: HERO_RECT.x0 } : HERO_RECT;
   const root = new THREE.Group(); root.name = 'city';
   scene.add(root);
   buildStandalone({ scene: root, gen, T }); // citygeo: Grand Central, Times-Square screens (writes into the tile builders)
-  buildTimesSquare({ scene: root, gen }); // timessq: screens, plazas, TKTS steps, One-Times-Square tower (writes into the tile builders)
+  TT.push('standalone ' + (performance.now() - t0).toFixed(0));
+  buildTimesSquare({ scene: root, gen }); TT.push('timessq ' + (performance.now() - t0).toFixed(0)); // timessq: screens, plazas, TKTS steps, One-Times-Square tower (writes into the tile builders)
   const rooftops = await buildRooftops({ scene: root, gen, facadeMat, T, renderer, extraRoofs: [{ rect: heroRect, H: 96 }] }); // rooftops: roof skins, penthouses, clutter (writes into the tile builders)
-  const signage = buildSignage({ scene: root, gen }); // billboards: rooftop billboards, wall ads, blade signs, LED corners (steel -> detail tiles)
+  TT.push('rooftops ' + (performance.now() - t0).toFixed(0));
+  const signage = buildSignage({ scene: root, gen }); TT.push('signage ' + (performance.now() - t0).toFixed(0)); // billboards: rooftop billboards, wall ads, blade signs, LED corners (steel -> detail tiles)
   const tileMeshes = [];
   // (perf) the far-LOD tiles are grouped into 2x2 super-tiles (tilebatch.js): one draw per super-tile while all its
   // tiles are far (the far cascades drew ~180 facadeLod tiles). Same per-tile show / hide -> no visible change. Facade /
@@ -84,6 +86,7 @@ export async function buildCity({ scene, renderer }) {
     // V8 heap limit here ('V8 javascript OOM (CALL_AND_RETRY_LAST)' at ~3.3 GB, every page crashed after [rooftops])
     t.fac = t.lod = t.det = null;
   }
+  TT.push('tilebuild ' + (performance.now() - t0).toFixed(0));
   const ctr = tileMeshes.map(t => [t.cx, t.cz]);
   const facB = batchTiles(facG, facadeMat, 'facade', { castShadow: true, receiveShadow: true, merge: false }, ctr); // (perf) big: per tile
   const lodB = batchTiles(lodG, facadeMat, 'facadeLod', { castShadow: true, receiveShadow: true }, ctr);
