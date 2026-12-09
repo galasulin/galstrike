@@ -1950,7 +1950,7 @@ export function buildTimesSquare({ scene, gen }) {
   const pavN = loadTex(TEX + 'ts_pavers_n.webp', { srgb: false, repeat: true, aniso: 16 }), pavR = loadTex(TEX + 'ts_pavers_r.webp', { srgb: false, repeat: true, aniso: 8 });
   const pm = new THREE.MeshStandardMaterial({ map: paveTex, normalMap: pavN, normalScale: new THREE.Vector2(0.9, 0.9), roughnessMap: pavR, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   // macro variation: large soft blotches (wear / grime / cleaning patterns) so the 9.6 m paver tile never reads as a repeat
-  const noiseTex = loadTex(TEX + 'noise.png', { srgb: false, repeat: true, aniso: 1 });
+  const noiseTex = loadTex(TEX + 'noise.webp', { srgb: false, repeat: true, aniso: 1 });
   // (r7) painted plaza graphics: big worn blue / teal / grey discs painted over the pavers (the real plaza's circles).
   // Drawn in the paver shader, so the grout, stains and cavity darkening show through the paint (not a sticker decal)
   const circ = [];
