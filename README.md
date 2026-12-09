@@ -107,18 +107,21 @@ There is no install and no plugin. The project is also a demonstration of agenti
 - Custom post-processing pipeline: cascaded shadow maps (up to 5 cascades), SSAO, screen-space GI, screen-space reflections, bloom, TAA, depth of field, motion blur and light shafts.
 - Time-of-day presets (morning, sunrise, day, sunset, dusk, night, overcast) plus rain, with wet streets and puddles.
 - Procedural sky and clouds, aerial-perspective fog out to the horizon, and facade glass that mirrors the player, cars and pedestrians.
+- Night city: thousands of real local lights (street lamps, cars, shop windows), neon signs, light spilling from billboards and screens, and the city's light on the hero's suit.
 
 **Platform and performance**
 - Auto quality: on load the game reads the GPU name and picks a preset (low for integrated GPUs, medium for mid-range and APUs, high for dedicated GPUs). It re-checks on every load until a preset is chosen by hand.
 - Dynamic resolution: if frames stay slow for 2 seconds, internal resolution drops in 10% steps (down to 55%) and climbs back when there is headroom.
 - Shader warm-up: every program the game can draw is queued before the first frame, so materials do not stall the game the first time they come into view.
-- Smooth mouse look: raw, unaccelerated input (`unadjustedMovement`) plus a filter for the spurious pointer-lock spikes Chrome sometimes sends on Windows.
+- Smooth mouse look: raw, unaccelerated input (`unadjustedMovement`) plus a filter for the spurious pointer-lock spikes Chrome sometimes sends on Windows, and a *Smooth Camera* setting (off / low / medium / high) that eases the look.
+- Lean first load: city textures are WebP (colour maps q90, normal and data maps lossless), about 81 MB per first visit instead of 102 MB. The loading screen shows live download progress, offers a reload after a long stall, and recovers on its own when a cached page points at files from an older deploy.
+- GPUs with 16 fragment texture units (Chrome / Edge on Windows through ANGLE D3D11, Apple Metal) start the night-lighting shaders on the variant that fits, instead of failing the link and recompiling (shader stage 27 s → 18 s on an RTX 4060 laptop).
 - Gamepad support (Xbox / PlayStation standard mapping), including D-pad interact.
 - Touch and tablets: on-screen controls switch on with the first touch (floating joystick, drag-to-look, Swing, Jump, Zip, Boost, Dive and Parkour buttons, a context Use button near towers, a separate combat set). Pinch-zoom and scrolling are blocked, safe areas are respected, and phones in portrait get a *rotate your device* hint. Desktop is untouched.
 
 **Language, sound and setup**
 - A complete Hebrew interface with right-to-left layout and bundled Hebrew fonts (Secular One for headings, Heebo for text). Switch live with the EN / עב toggle on the start screen or in Settings. Hebrew is picked automatically for Hebrew-language browsers; `?lang=he` / `?lang=en` forces a language.
-- An original, procedurally made score with day and night layers that react to swinging speed, plus positional sirens and alarms.
+- An original score: ambient day and night beds plus orchestral swing, hero and combat themes that follow the action, footsteps synced to the animated feet, and positional sirens and alarms.
 - A start screen with a slow cinematic orbit around the hero, a sound panel (master, music and effects sliders, mute; <kbd>N</kbd> mutes in game) and a time and weather picker: day, morning, sunset, dusk, night or rain.
 
 ## Architecture
@@ -158,7 +161,7 @@ flowchart LR
 
 | Parameter | Value |
 |---|---|
-| Source | 134 files in `src/` (132 JavaScript ES modules, 2 CSS), 53,501 lines |
+| Source | 138 files in `src/` (136 JavaScript ES modules, 2 CSS), 56,564 lines |
 | Runtime dependencies | `three` ^0.186.0, `n8ao` ^2.0.1, `@fontsource/secular-one`, `@fontsource-variable/heebo` |
 | Build | Vite ^8.3.0, `build.target: esnext`; base path `/galstrike/` when `GH_PAGES=1` |
 | Node.js (local build) | 20.19+ or 22.12+; CI builds on Node 22 |
@@ -170,7 +173,7 @@ flowchart LR
 | Quality presets | 3 (`low`, `med`, `high`), auto-selected from the GPU renderer string; overridable with `?q=` |
 | Dynamic resolution | 2 s averaging window, 10% steps between 55% and 100%, 4 s cooldown between resizes |
 | Draw-call batching | Static per-tile meshes merged into 512 m super-tiles sharing one buffer set |
-| Assets | 84 files, about 140 MB: city textures 68 MB (44 files), NPC data 12 MB, `vehicles.glb` 8.1 MB, character model 9.9 MB, enemy model 3.5 MB, character textures 29 MB, audio 8.0 MB, loading stills 1.2 MB |
+| Assets | 88 files, about 121 MB: city textures 47 MB (45 files, WebP / JPEG), NPC data 12 MB, `vehicles.glb` 8.1 MB, character model 9.9 MB, enemy model 3.5 MB, character textures 29 MB, audio 8.0 MB, loading stills 1.2 MB |
 | Audio | Web Audio API; 4 synchronised music stems (72 BPM × 64 bars, 213 s each, 44.1 kHz OGG), 4 SFX sprites with 41 sound definitions, HRTF positional loops |
 | Persistence | One JSON blob in `localStorage`, debounced writes |
 | Input | Keyboard + mouse (Pointer Lock), Gamepad API (standard mapping), touch |
@@ -184,6 +187,7 @@ flowchart LR
 - **Cascaded shadows through global shader-chunk overrides** → all built-in lit materials get CSM without per-material setup. Trade-off: no other shadow-casting directional light may be added before the CSM lights.
 - **Super-tile merging instead of `BatchedMesh`** → `BatchedMesh` multi-draws stalled the GPU process under Chrome/ANGLE (about 2 fps), so tiles share merged buffers and draw in one call when their state matches. Trade-off: the largest geometries stay per-tile to keep peak memory down.
 - **Shader warm-up before the first frame** → programs link in parallel on driver threads (`KHR_parallel_shader_compile`) instead of freezing the game for 0.2 to 6 s on first use. Trade-off: a longer loading screen.
+- **Fitted shader variant on 16-unit GPUs** → the night city adds three samplers per lit material; on GPUs that expose only 16 fragment units the city-light shadow sampler is dropped up front instead of after a failed link. Trade-off: no city-light shadows on those GPUs (the lights themselves stay).
 - **Lazy-loaded game systems and combat** → the open world and combat load after the first frames, and a failure there never blocks traversal. Trade-off: the loading screen waits for them before it fades out.
 
 ## Suits
