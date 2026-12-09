@@ -103,6 +103,7 @@ export function initSystems(ctx) {
   let appliedScale = null;
   sys.applySettings = () => {
     const s = save.state.settings;
+    if (ctx.player?.cam) ctx.player.cam.lookSmooth = +s.smoothLook || 0; // (GalStrike) smooth mouse camera
     audio.setVolumes(s);
     { const t = s.timeOfDay === 'cycle' || !s.timeOfDay ? 'day' : s.timeOfDay; ctx.lighting?.setTimeMode?.(t === 'day' ? ({ b: 'dayB', c: 'dayC' }[s.daySun] ?? 'day') : t); } // (user r-daysun) Day Sun variant // (lighting2 r3) fixed preset (old saves: 'cycle' -> day)
     ctx.lighting?.setDryPuddles?.(s.puddles !== false); // (user r-nopuddles)
