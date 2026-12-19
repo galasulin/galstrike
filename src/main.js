@@ -23,6 +23,22 @@ import { isLite, dprCap, LITE_TEX } from './render/quality.js'; // (GalStrike) L
 
 const params = new URLSearchParams(location.search);
 const shotName = params.get('shot');
+// (GalStrike) offline asset cache (dist/sw.js, see src/sw.template.js): returning visitors load every texture / model /
+// sound from disk. Production builds only; ?nosw removes it (and its cache) for this site.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  try {
+    if (params.has('nosw')) {
+      navigator.serviceWorker.getRegistrations().then(rs => rs.filter(r => r.scope === new URL(import.meta.env.BASE_URL, location.href).href).forEach(r => r.unregister())).catch(() => {});
+      if (globalThis.caches) caches.keys().then(ks => ks.filter(k => k.startsWith('galstrike-')).forEach(k => caches.delete(k))).catch(() => {});
+    } else navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(e => console.warn('[sw] not registered', e));
+  } catch (e) { /* insecure context / blocked storage */ }
+}
+// once the game is up: hand the worker the files this page loaded before it took control (src/sw.template.js 'keep')
+function keepOffline() {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator) || params.has('nosw')) return;
+  const files = performance.getEntriesByType('resource').map(r => new URL(r.name)).filter(u => u.origin === location.origin).map(u => u.pathname);
+  navigator.serviceWorker.ready.then(r => r.active?.postMessage({ keep: [...new Set(files)] })).catch(() => {});
+}
 // loading screen (index.html): stage labels + progress; it fades out once the first frames and the game systems are up
 const boot = window.__boot || { stage: async () => {}, sub() {}, done() {} };
 
@@ -83,7 +99,7 @@ const systemsReady = shotName ? Promise.resolve() : import('./game/systems/index
   .then(() => import('./game/combat/index.js')).then(m => m.initCombat(ctx)).catch(e => console.error('[combat] init failed', e)) // combat (C5)
   .then(() => warmup?.rescan()); // (perf r3) + the meshes the systems / combat added (trickled by warmup.step)
 // the loading screen goes once the game systems (HUD, save position) are in and a few frames have been drawn
-systemsReady.then(async () => { boot.sub(0.8); while (framesDrawn < 4) await new Promise(r => requestAnimationFrame(r)); boot.done(); });
+systemsReady.then(async () => { boot.sub(0.8); while (framesDrawn < 4) await new Promise(r => requestAnimationFrame(r)); boot.done(); keepOffline(); });
 ctx.timeScale = 1; // global game-time scale (combat hit-stop / slow-mo); ctx.realDt = unscaled frame time
 
 if (shotName) {
