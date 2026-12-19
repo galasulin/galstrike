@@ -134,7 +134,7 @@ html[dir=rtl] #boot .bar{transform:scaleX(-1)}
   const ORDER = Object.keys(LABELS);
   // defaults (ms) measured on the dev machine; replaced by this machine's last load
   const DEF = { boot: 1400, tex: 800, gen: 4600, build: 7200, ground: 2300, props: 1300, life: 1250, coll: 2400, player: 800, shaders: 8200, frame: 3600 };
-  let T = { ...DEF }; try { Object.assign(T, JSON.parse(localStorage.getItem('galstrike.boot') || localStorage.getItem('spidey.boot') || '{}')); localStorage.removeItem('spidey.boot'); } catch (e) { /* private mode */ }
+  let T = { ...DEF }; try { Object.assign(T, JSON.parse(localStorage.getItem('galstrike.boot') || '{}')); } catch (e) { /* private mode */ }
   const total = ORDER.reduce((s, k) => s + T[k], 0);
   const startOf = k => ORDER.slice(0, ORDER.indexOf(k)).reduce((s, n) => s + T[n], 0) / total;
   const bar = el.querySelector('.bar i'), lbl = el.querySelector('.lbl');
