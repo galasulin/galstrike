@@ -118,6 +118,8 @@ There is no install and no plugin. The project is also a demonstration of agenti
 - GPUs with 16 fragment texture units (Chrome / Edge on Windows through ANGLE D3D11, Apple Metal) start the night-lighting shaders on the variant that fits, instead of failing the link and recompiling (shader stage 27 s → 18 s on an RTX 4060 laptop).
 - Gamepad support (Xbox / PlayStation standard mapping), including D-pad interact.
 - Touch and tablets: on-screen controls switch on with the first touch (floating joystick, drag-to-look, Swing, Jump, Zip, Boost, Dive and Parkour buttons, a context Use button near towers, a separate combat set). Pinch-zoom and scrolling are blocked, safe areas are respected, and phones in portrait get a *rotate your device* hint. Desktop is untouched.
+- Lite mode for phones and tablets, on by default on touch-only devices: textures capped at 1024 px, render resolution capped at 1x instead of 1.5x, the Low preset and 40% lower crowd and traffic density. The city, missions and collision stay the same. Change it under Settings → Graphics.
+- Offline cache: after the first full load the game starts with no connection. In a local test the first visit transferred 87 MB and the second one no game files at all, with loading down from 45 s to 27 s. After a deploy only the files that changed are downloaded again.
 
 **Language, sound and setup**
 - A complete Hebrew interface with right-to-left layout and bundled Hebrew fonts (Secular One for headings, Heebo for text). Switch live with the EN / עב toggle on the start screen or in Settings. Hebrew is picked automatically for Hebrew-language browsers; `?lang=he` / `?lang=en` forces a language.
@@ -150,22 +152,22 @@ flowchart LR
 
 | Module | Files | Lines | What it does |
 |---|---:|---:|---|
-| `src/world/` | 50 | 30,633 | City layout, buildings, facades, rooftops, Times Square, parks, bridges, waterfront, signage, collision, traffic and crowds |
-| `src/player/` | 21 | 8,332 | Traversal state machine, rope physics, web visuals, camera, input, animation rig and gait |
-| `src/game/` | 28 | 6,388 | Open-world systems (towers, crimes, missions, achievements, suits, progression, save, audio, photo mode) and combat |
-| `src/ui/` | 20 | 3,908 | HUD, minimap, pause-menu pages, start screen, i18n, touch controls |
-| `src/render/` | 13 | 3,853 | Post-processing pipeline, cascaded shadows, sky and clouds, time of day, quality presets, shader warm-up |
-| `src/` (root) | 2 | 387 | `main.js` (renderer, loop, dynamic resolution) and `shots.js` (deterministic capture poses) |
+| `src/world/` | 52 | 32,057 | City layout, buildings, facades, rooftops, Times Square, parks, bridges, waterfront, signage, collision, traffic and crowds |
+| `src/player/` | 21 | 8,611 | Traversal state machine, rope physics, web visuals, camera, input, animation rig and gait |
+| `src/game/` | 29 | 6,761 | Open-world systems (towers, crimes, missions, achievements, suits, progression, save, audio, photo mode) and combat |
+| `src/ui/` | 20 | 3,944 | HUD, minimap, pause-menu pages, start screen, i18n, touch controls |
+| `src/render/` | 14 | 4,875 | Post-processing pipeline, cascaded shadows, sky and clouds, time of day, quality presets, shader warm-up |
+| `src/` (root) | 3 | 491 | `main.js` (renderer, loop, dynamic resolution), `shots.js` (deterministic capture poses) and `sw.template.js` (offline cache) |
 
 ## Technical parameters
 
 | Parameter | Value |
 |---|---|
-| Source | 138 files in `src/` (136 JavaScript ES modules, 2 CSS), 56,564 lines |
+| Source | 139 files in `src/` (137 JavaScript ES modules, 2 CSS), 56,739 lines |
 | Runtime dependencies | `three` ^0.186.0, `n8ao` ^2.0.1, `@fontsource/secular-one`, `@fontsource-variable/heebo` |
 | Build | Vite ^8.3.0, `build.target: esnext`; base path `/galstrike/` when `GH_PAGES=1` |
 | Node.js (local build) | 20.19+ or 22.12+; CI builds on Node 22 |
-| Graphics API | WebGL2, reversed depth buffer, camera far plane 150 km, pixel ratio capped at 1.5 |
+| Graphics API | WebGL2, reversed depth buffer, camera far plane 150 km, pixel ratio capped at 1.5 (1 in Lite mode) |
 | World size | Island about 6.8 km × 1.45 km, axes in metres |
 | Traversal physics | 120 Hz substeps, gravity 24 m/s², speed cap 45 m/s; tightrope length 6 to 120 m, max incline 30° |
 | Collision | Box, cylinder/frustum, ramp and height-field primitives in a uniform XZ grid, traversed with a 2D DDA; matches rendered geometry to under 2 cm |
@@ -175,7 +177,7 @@ flowchart LR
 | Draw-call batching | Static per-tile meshes merged into 512 m super-tiles sharing one buffer set |
 | Assets | 88 files, about 121 MB: city textures 47 MB (45 files, WebP / JPEG), NPC data 12 MB, `vehicles.glb` 8.1 MB, character model 9.9 MB, enemy model 3.5 MB, character textures 29 MB, audio 8.0 MB, loading stills 1.2 MB |
 | Audio | Web Audio API; 4 synchronised music stems (72 BPM × 64 bars, 213 s each, 44.1 kHz OGG), 4 SFX sprites with 41 sound definitions, HRTF positional loops |
-| Persistence | One JSON blob in `localStorage`, debounced writes |
+| Persistence | One JSON blob in `localStorage`, debounced writes; game files in CacheStorage through a service worker |
 | Input | Keyboard + mouse (Pointer Lock), Gamepad API (standard mapping), touch |
 | Hosting | GitHub Pages via GitHub Actions (`actions/deploy-pages@v4`) on every push to `main` |
 | Browser support | Any WebGL2 browser; desktop Chrome or Edge with a dedicated GPU recommended |
@@ -254,6 +256,8 @@ npm run preview    # serve the build on http://127.0.0.1:4173
 | `?notitle` | Skip the start screen |
 | `?lang=he` · `?lang=en` | Force the interface language |
 | `?nodynres` | Turn off dynamic resolution |
+| `?lite=1` · `?lite=0` | Force Lite mode on or off |
+| `?nosw` | Remove the offline cache and load from the network |
 | `?newgame` | Wipe the saved progress |
 | `?fresh` | Don't restore the last player position |
 | `?dev` | Enable the developer menu (`~`) on a production build |
@@ -284,11 +288,12 @@ npm run preview    # serve the build on http://127.0.0.1:4173
 ```text
 galstrike/
 ├─ index.html                 # loading screen + entry
-├─ vite.config.js             # base path switch for GitHub Pages
+├─ vite.config.js             # base path for GitHub Pages, offline-cache build step
 ├─ package.json
 ├─ public/assets/             # character / enemy models, city textures, NPC data, audio, fonts, loading stills
 ├─ src/
 │  ├─ main.js                 # renderer, scene, main loop, dynamic resolution
+│  ├─ sw.template.js          # offline cache (service worker)
 │  ├─ shots.js                # deterministic camera poses for captures
 │  ├─ world/                  # procedural Manhattan (layout, city, buildings, rooftops, collision, npc/ …)
 │  ├─ player/                 # traversal/, anim/, input, camera, webs
@@ -302,7 +307,7 @@ galstrike/
 
 ## Privacy & scope
 
-- The game runs entirely in the browser. There is no backend and no account; progress and settings are stored only in the player's own `localStorage`.
+- The game runs entirely in the browser. There is no backend and no account; progress and settings are stored only in the player's own `localStorage`, and the game files are cached in the browser.
 - All assets, including fonts, are served from the same origin. The Hebrew fonts are bundled from npm, never fetched from a CDN.
 - The deployed build is a non-commercial technical demonstration.
 
