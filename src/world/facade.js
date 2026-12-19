@@ -19,10 +19,14 @@ export const LAYER = { RED: 0, BROWN: 1, BUFF: 2, LIME: 3, CONCRETE: 4, METAL: 5
 // past Chromium's limit (renderer OOM crashes). Same push() API as an Array.
 class GrowBuf {
   constructor(T = Float32Array, n = 2048) { this.T = T; this.a = new T(n); this.length = 0; }
-  push(...v) {
-    const L = this.length + v.length;
-    if (L > this.a.length) { const b = new this.T(Math.max(this.a.length * 2, L)); b.set(this.a.subarray(0, this.length)); this.a = b; }
-    for (let i = 0; i < v.length; i++) this.a[this.length + i] = v[i];
+  // (GalStrike perf) fixed-arity fast path up to 6 values (no rest-array per call); same contents as before
+  push(a, b, c, d, e, f) {
+    const n = arguments.length;
+    if (n > 6) { for (let i = 0; i < n; i++) this.push(arguments[i]); return; }
+    const L = this.length + n;
+    if (L > this.a.length) { const B = new this.T(Math.max(this.a.length * 2, L)); B.set(this.a.subarray(0, this.length)); this.a = B; }
+    const A = this.a, o = this.length;
+    if (n > 0) A[o] = a; if (n > 1) A[o + 1] = b; if (n > 2) A[o + 2] = c; if (n > 3) A[o + 3] = d; if (n > 4) A[o + 4] = e; if (n > 5) A[o + 5] = f;
     this.length = L;
   }
   take() { return this.a.slice(0, this.length); }

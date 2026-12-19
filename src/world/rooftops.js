@@ -198,9 +198,14 @@ function createRoofMaterial(tc, tn, noise) {
 // growable typed buffer (plain JS number arrays for ~3M roof tris cost > 1 GB of heap and crashed the page)
 class FBuf {
   constructor(T = Float32Array, n = 1024) { this.T = T; this.a = new T(n); this.length = 0; }
-  push(...v) {
-    if (this.length + v.length > this.a.length) { const b = new this.T(Math.max(this.a.length * 2, this.length + v.length)); b.set(this.a); this.a = b; }
-    for (let k = 0; k < v.length; k++) this.a[this.length++] = v[k];
+  // (GalStrike perf) fixed-arity fast path (no rest-array per call: ~2 s of push + GC in the profile); same result
+  push(a, b, c, d) {
+    const n = arguments.length;
+    if (n > 4) { for (let k = 0; k < n; k++) this.push(arguments[k]); return; }
+    if (this.length + n > this.a.length) { const B = new this.T(Math.max(this.a.length * 2, this.length + n)); B.set(this.a); this.a = B; }
+    const A = this.a; let L = this.length;
+    if (n > 0) A[L++] = a; if (n > 1) A[L++] = b; if (n > 2) A[L++] = c; if (n > 3) A[L++] = d;
+    this.length = L;
   }
   out(T = this.T) { return T === this.T ? this.a.slice(0, this.length) : T.from(this.a.subarray(0, this.length)); }
 }
