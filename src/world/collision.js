@@ -132,16 +132,21 @@ export function fitInstancedSolids(S, pools, { spec, start = 0, end = S.count, c
           const i0 = Math.max(0, Math.ceil((Math.min(ax, bx, cx) - x0) / SS - 0.5 - 1e-6)), i1 = Math.min(nx * 3 - 1, Math.floor((Math.max(ax, bx, cx) - x0) / SS - 0.5 + 1e-6));
           const k0 = Math.max(0, Math.ceil((Math.min(az, bz, cz) - z0) / SS - 0.5 - 1e-6)), k1 = Math.min(nz * 3 - 1, Math.floor((Math.max(az, bz, cz) - z0) / SS - 0.5 + 1e-6));
           const up = ny > 0;
-          for (let kk = k0; kk <= k1; kk++) for (let ii = i0; ii <= i1; ii++) {
-            const px = x0 + (ii + 0.5) * SS, pz = z0 + (kk + 0.5) * SS;
-            const l1 = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) / den;
-            const l2 = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) / den;
-            const l3 = 1 - l1 - l2;
-            if (l1 < -1e-4 || l2 < -1e-4 || l3 < -1e-4) continue;
-            const y = Math.max(l1 * ay + l2 * by + l3 * cy, cutW), q = Math.floor(kk / 3) * nx + Math.floor(ii / 3);
-            const centre = kk % 3 === 1 && ii % 3 === 1;
-            if (up) { if (centre) { if (y > h[q]) h[q] = y; if (y < lo[q]) lo[q] = y; } const sq = q * 9 + (kk % 3) * 3 + (ii % 3); if (y > sub[sq]) sub[sq] = y; }
-            else if (y < dn[q]) dn[q] = y;
+          // (GalStrike perf) row terms hoisted out of the inner loop (same arithmetic, same results)
+          const e1 = bz - cz, e2 = cz - az;
+          for (let kk = k0; kk <= k1; kk++) {
+            const pz = z0 + (kk + 0.5) * SS, t1 = (cx - bx) * (pz - cz), t2 = (ax - cx) * (pz - cz);
+            const qRow = Math.floor(kk / 3) * nx, km = kk % 3;
+            for (let ii = i0; ii <= i1; ii++) {
+              const px = x0 + (ii + 0.5) * SS;
+              const l1 = (e1 * (px - cx) + t1) / den;
+              const l2 = (e2 * (px - cx) + t2) / den;
+              const l3 = 1 - l1 - l2;
+              if (l1 < -1e-4 || l2 < -1e-4 || l3 < -1e-4) continue;
+              const y = Math.max(l1 * ay + l2 * by + l3 * cy, cutW), im = ii % 3, q = qRow + (ii - im) / 3;
+              if (up) { if (km === 1 && im === 1) { if (y > h[q]) h[q] = y; if (y < lo[q]) lo[q] = y; } const sq = q * 9 + km * 3 + im; if (y > sub[sq]) sub[sq] = y; }
+              else if (y < dn[q]) dn[q] = y;
+            }
           }
         }
         let loMin = Infinity;

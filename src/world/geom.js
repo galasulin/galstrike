@@ -5,6 +5,14 @@ const _m = new THREE.Matrix4();
 const _v = new THREE.Vector3();
 const _n = new THREE.Vector3();
 const _nm = new THREE.Matrix3();
+// (GalStrike perf) the normal matrix (a 3x3 inverse) was recomputed for every vertex; it is now recomputed only when
+// the transform changes (same matrix object with the same 16 elements -> same _nm, bit for bit)
+let _nmSrc = null; const _nmEl = new Float64Array(16);
+function nmFor(m) {
+  const e = m.elements;
+  if (m === _nmSrc) { let same = true; for (let k = 0; k < 16; k++) if (e[k] !== _nmEl[k]) { same = false; break; } if (same) return; }
+  _nm.getNormalMatrix(m); _nmSrc = m; for (let k = 0; k < 16; k++) _nmEl[k] = e[k];
+}
 
 export class MB {
   constructor() { this.p = []; this.n = []; this.c = []; this.uv = []; this.part = []; this.i = []; this.v = 0; this.color = [1, 1, 1]; this.curPart = 0; this.xf = null; }
@@ -14,28 +22,28 @@ export class MB {
   vert(x, y, z, nx, ny, nz, u = 0, v = 0) {
     if (this.xf) {
       _v.set(x, y, z).applyMatrix4(this.xf); x = _v.x; y = _v.y; z = _v.z;
-      _nm.getNormalMatrix(this.xf); _n.set(nx, ny, nz).applyMatrix3(_nm).normalize(); nx = _n.x; ny = _n.y; nz = _n.z;
+      nmFor(this.xf); _n.set(nx, ny, nz).applyMatrix3(_nm).normalize(); nx = _n.x; ny = _n.y; nz = _n.z;
     }
-    this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(...this.color); this.uv.push(u, v); this.part.push(this.curPart);
+    const col = this.color;
+    this.p.push(x, y, z); this.n.push(nx, ny, nz); if (col.length === 3) this.c.push(col[0], col[1], col[2]); else this.c.push(...col); this.uv.push(u, v); this.part.push(this.curPart);
     return this.v++;
   }
   tri(a, b, c) { this.i.push(a, b, c); }
   quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
   // box from min/max (axis aligned in local frame)
+  // (GalStrike perf) same faces / vertex order / uvs as before, without the per-call nested arrays and closures
   box(x0, y0, z0, x1, y1, z1, faces = 63) {
-    const F = [
-      [[1, 0, 0], [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]]],
-      [[-1, 0, 0], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]]],
-      [[0, 1, 0], [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]]],
-      [[0, -1, 0], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]]],
-      [[0, 0, 1], [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]],
-      [[0, 0, -1], [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]]],
-    ];
-    F.forEach(([n, q], k) => {
-      if (!(faces & (1 << k))) return;
-      const s = q.map(([x, y, z], j) => this.vert(x, y, z, n[0], n[1], n[2], j === 1 || j === 2 ? 1 : 0, j >= 2 ? 1 : 0));
-      this.quad(s[0], s[1], s[2], s[3]);
-    });
+    const f = (nx, ny, nz, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz) => {
+      const a = this.vert(ax, ay, az, nx, ny, nz, 0, 0), b = this.vert(bx, by, bz, nx, ny, nz, 1, 0);
+      const c = this.vert(cx, cy, cz, nx, ny, nz, 1, 1), d = this.vert(dx, dy, dz, nx, ny, nz, 0, 1);
+      this.quad(a, b, c, d);
+    };
+    if (faces & 1) f(1, 0, 0, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1);
+    if (faces & 2) f(-1, 0, 0, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
+    if (faces & 4) f(0, 1, 0, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0);
+    if (faces & 8) f(0, -1, 0, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);
+    if (faces & 16) f(0, 0, 1, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
+    if (faces & 32) f(0, 0, -1, x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0);
     return this;
   }
   boxC(cx, cy, cz, sx, sy, sz, faces) { return this.box(cx - sx / 2, cy - sy / 2, cz - sz / 2, cx + sx / 2, cy + sy / 2, cz + sz / 2, faces); }
