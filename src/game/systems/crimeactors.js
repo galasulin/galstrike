@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
+import { liteModelTextures } from '../../render/quality.js';
 
 const VARIANT_TEX = { b: import.meta.env.BASE_URL + 'assets/tex/thug_basecolor_b.webp', c: import.meta.env.BASE_URL + 'assets/tex/thug_basecolor_c.webp' };
 const LOOPS = new Set(['idle', 'idleLook', 'walk', 'jog', 'run', 'sprint', 'fightIdle', 'jumpCrouch', 'thugIdle', 'thugWebbedStruggle', 'thugGunAim']);
@@ -60,7 +61,8 @@ export function createActors(ctx) {
   function load() {
     if (loading) return loading;
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-    loading = loader.loadAsync(import.meta.env.BASE_URL + 'assets/thug.glb').then(g => {
+    loading = loader.loadAsync(import.meta.env.BASE_URL + 'assets/thug.glb').then(async g => {
+      await liteModelTextures(g.scene); // (GalStrike) Lite mode
       gltf = g; clipList();
       g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
       return true;

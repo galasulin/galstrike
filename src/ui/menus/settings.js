@@ -3,6 +3,7 @@
 // HUD), gameplay (world markers, reset progress). Persisted in the save's settings block; applied through sys.applySettings().
 // (i18n) every label comes from src/ui/i18n.js (set.* keys); the Language row switches the whole UI live.
 import { t, lang, setLang } from '../i18n.js';
+import { getQuality, isLite } from '../../render/quality.js';
 
 export function createSettingsPage(sys) {
   const { save, audio } = sys;
@@ -17,9 +18,9 @@ export function createSettingsPage(sys) {
   let cat = 'graphics';
   const S = () => save.state.settings;
   const main = el.querySelector('.main');
-  const curQ = new URLSearchParams(location.search).get('q') || 'high';
+  const curQ = getQuality().name; // the preset this load booted with (URL, saved choice or GPU auto-detect)
 
-  const cur = key => (key === 'lang' ? lang() : S()[key]);
+  const cur = key => (key === 'lang' ? lang() : key === 'lite' ? (S().lite || 'auto') : S()[key]);
   // option labels: set.opt.<name> ('On', 'Off', 'Low' ...); the language names are always written in their own language
   const O = (v, n) => [v, n.startsWith('=') ? n.slice(1) : t('set.opt.' + n)];
   const seg = (key, opts, label, sub) => `<div class="sys-opt"><label>${t(label)}<small>${t(sub, { q: curQ })}</small></label><div class="sys-seg" data-k="${key}">${opts.map(([v, n]) => `<button data-v="${v}" class="${String(cur(key)) === String(v) ? 'on' : ''}">${n}</button>`).join('')}</div></div>`;
@@ -32,6 +33,7 @@ export function createSettingsPage(sys) {
     renderCats();
     if (cat === 'graphics') main.innerHTML = `<div class="sys-h3">${t('set.cat.graphics')}</div>
       ${seg('quality', [O('low', 'low'), O('med', 'medium'), O('high', 'high')], 'set.quality', 'set.quality.sub')}
+      ${seg('lite', [O('auto', 'auto'), O('on', 'on'), O('off', 'off')], 'set.lite', isLite() ? 'set.lite.subOn' : 'set.lite.subOff')}
       ${range('renderScale', 0.6, 1.25, 0.05, 'set.renderScale', 'set.renderScale.sub', FMT.renderScale)}
       ${seg('timeOfDay', [O('day', 'day'), O('morning', 'morning'), O('sunrise', 'sunrise'), O('sunset', 'sunset'), O('dusk', 'dusk'), O('night', 'night'), O('overcast', 'overcast')], 'set.tod', 'set.tod.sub')}
       ${seg('daySun', [O('a', 'midday'), O('b', 'lateMorning'), O('c', 'afternoon')], 'set.daySun', 'set.daySun.sub')}
@@ -72,6 +74,7 @@ export function createSettingsPage(sys) {
       if (k === 'lang') { audio.sfx.select(); setLang(v); render(); return; } // (i18n) saved in settings.lang by setLang
       if (k === 'crimes') { sys.crimes.enable(v); S().crimesOn = v; save.markDirty(); render(); audio.sfx.select(); return; }
       S()[k] = v; if (k === 'quality') S().qualityManual = true; save.markDirty(); audio.sfx.select();
+      if (k === 'lite') { save.flush(); const u = new URL(location.href); u.searchParams.delete('lite'); location.href = u.toString(); return; } // (GalStrike) textures / population are set at load
       if (k === 'quality') { save.flush(); if (v !== curQ) { const u = new URL(location.href); u.searchParams.set('q', v); location.href = u.toString(); return; } }
       sys.applySettings(); render();
     })));

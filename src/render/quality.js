@@ -43,12 +43,51 @@ export function gpuTierFromName(name) {
 export function gpuName(gl) {
   try { const ext = gl.getExtension('WEBGL_debug_renderer_info'); return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch (e) { return ''; }
 }
+// (GalStrike) Lite mode for phones / tablets: the city is the same (same streets, rooftops, collision), but GPU textures
+// are capped at 1024 px (renderer.capabilities.maxTextureSize: three.js downsizes bigger images on upload; ~250 MB less
+// VRAM), the facade texture arrays are half size, the render resolution is capped at 1x, the preset is 'low' and the
+// streets carry ~40 % fewer people and cars. Mobile browsers kill a tab that runs out of memory, so this is about
+// staying alive as much as about frame rate.
+//   auto (default): touch-only devices (coarse pointer and no mouse / trackpad); Settings > Graphics 'Lite mode' or
+//   ?lite=1 / ?lite=0 force it on or off
+const savedSettings = () => { try { return JSON.parse(localStorage.getItem('galstrike.save.v1') || 'null')?.settings || null; } catch (e) { return null; } };
+let _lite = null;
+export function liteAuto() {
+  try { const mm = q => typeof matchMedia === 'function' && matchMedia(q).matches; return mm('(pointer: coarse)') && !mm('(any-pointer: fine)'); } catch (e) { return false; }
+}
+export function isLite() {
+  if (_lite !== null) return _lite;
+  _lite = false;
+  try {
+    const p = new URLSearchParams(location.search).get('lite');
+    if (p === '1' || p === '0') return (_lite = p === '1');
+    const pref = savedSettings()?.lite;
+    _lite = pref === 'on' ? true : pref === 'off' ? false : liteAuto();
+  } catch (e) { /* non-browser */ }
+  return _lite;
+}
+export const LITE_TEX = 1024; // largest texture side in Lite mode
+// Lite: shrink a GLB's textures before their first upload. three's own downsizing draws them through a canvas without
+// resetting the flip-Y unpack state for ImageBitmaps, so they could come out upside down; this also frees the 4K originals
+export async function liteModelTextures(root) {
+  if (!isLite() || typeof createImageBitmap !== 'function') return;
+  const bySource = new Map();
+  root.traverse(o => { for (const m of [].concat(o.material || [])) for (const t of Object.values(m)) if (t?.isTexture && t.image instanceof ImageBitmap) bySource.set(t.source, t); });
+  await Promise.all([...bySource.values()].map(async t => {
+    const img = t.image, k = LITE_TEX / Math.max(img.width, img.height);
+    if (k >= 1) return;
+    t.image = await createImageBitmap(img, { resizeWidth: Math.round(img.width * k), resizeHeight: Math.round(img.height * k), resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    t.needsUpdate = true; img.close();
+  }));
+}
+export const dprCap = () => (isLite() ? 1 : 1.5); // max device pixels per CSS pixel (before Settings > Render Scale)
+export const liteScale = (k) => (isLite() ? k : 1);
+
 // preset for a load without ?q: the player's manual choice if any, otherwise probe the GPU with a throwaway context
 function bootPreset() {
-  try {
-    const s = JSON.parse(localStorage.getItem('galstrike.save.v1') || 'null')?.settings;
-    if (s?.qualityManual && PRESETS[s.quality]) return s.quality;
-  } catch (e) { /* no storage */ }
+  const s = savedSettings();
+  if (s?.qualityManual && PRESETS[s.quality]) return s.quality;
+  if (isLite()) return 'low';
   try {
     const gl = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' });
     if (!gl) return 'low';

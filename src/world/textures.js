@@ -1,6 +1,7 @@
 // OWNER: citygeo. Loads the baked city textures (tools/blender/city_textures.py) and builds array textures.
 // Colour maps are sRGB, every data map (normal/roughness, height/AO/weathering, noise) is linear; max anisotropy.
 import * as THREE from 'three';
+import { isLite } from '../render/quality.js';
 
 const BASE = import.meta.env.BASE_URL + 'assets/city/tex/';
 
@@ -125,10 +126,11 @@ export async function loadCityTextures(renderer) {
     markRects,
   };
   // facade layers 0..7 + roofs 8..12 + (textures r2) 13 terracotta, 14 stucco, 15 red brick 2; hao layer 16 = grime decals
-  T.wallsCol = arrayFromImages([ims.walls_col], 1024, { srgb: true, aniso });
-  T.wallsNrm = arrayFromImages([ims.walls_nrm], 512, { srgb: false, aniso }); // (textures r2) 512/layer (webp, half the VRAM)
+  const LK = isLite() ? 2 : 1; // (GalStrike) Lite mode: half-size facade arrays (DataArrayTextures are not downsized by three.js)
+  T.wallsCol = arrayFromImages([ims.walls_col], 1024 / LK, { srgb: true, aniso });
+  T.wallsNrm = arrayFromImages([ims.walls_nrm], 512 / LK, { srgb: false, aniso }); // (textures r2) 512/layer (webp, half the VRAM)
   T.asphaltDecals = tex(ims.asphalt_decals, { repeat: false, aniso }); // (textures r3) $imagegen asphalt repair decals (colour ratio x0.5, linear)
   T.curbCol = tex(ims.curb_col, { srgb: true, aniso }); // (textures r2) $imagegen granite curbstone (ground.js sidewalk material)
-  T.wallsHao = arrayFromImages([ims.walls_hao], 512, { srgb: false, aniso });
+  T.wallsHao = arrayFromImages([ims.walls_hao], 512 / LK, { srgb: false, aniso });
   return T;
 }

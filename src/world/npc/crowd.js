@@ -19,6 +19,7 @@ import { PARK_CROWD_SPOTS } from '../park.js'; // (peds r6) lawn + park-edge peo
 import { GC_CROWD_SPOTS } from '../grandcentral.js'; // (street r7) Park Av podium roof garden + colonnade people
 import { perf2Off } from '../tilebatch.js'; // (perf r2) A/B switch
 import { cityLights } from '../../render/citylights.js'; // (night) people cast city-light shadows
+import { liteScale } from '../../render/quality.js'; // (GalStrike) Lite mode: fewer walkers
 
 const RP = 270;                 // sidewalk population radius around the camera
 const RNEAR = [120, 160]; /* (street r10) 95/135 -> 120/160 (director: 'many more pedestrians') */        // (street r8) 70/110 -> 95/135: denser sidewalks seen from swing height. near tier (extra walkers + crosswalk corner crowds): populate / release block distance
@@ -1025,7 +1026,7 @@ export async function createCrowd({ scene, blocks, parkPaths, props, roads, phas
   // (peds r1) user: 'reduce pedestrian density a bit' -> ~30 % fewer people on ordinary blocks, Times Square area stays busy
   let tsx = 0, tsz = 0; for (const sp of tsCrowdSpots) { tsx += sp.x; tsz += sp.z; } if (tsCrowdSpots.length) { tsx /= tsCrowdSpots.length; tsz /= tsCrowdSpots.length; }
   // (peds r6) user: 'reduce people by 10 % more' -> x0.9 everywhere (TS stays proportionally busier)
-  const densAt = (x, z) => 0.9 * (0.66 + 0.3 * (tsCrowdSpots.length ? Math.exp(-(((x - tsx) ** 2 + (z - tsz) ** 2) / (260 * 260))) : 0));
+  const densAt = (x, z) => liteScale(0.6) * 0.9 * (0.66 + 0.3 * (tsCrowdSpots.length ? Math.exp(-(((x - tsx) ** 2 + (z - tsz) ** 2) / (260 * 260))) : 0));
   const populate = (b) => {
     if (b.vmap) { populateV(b); declone(b.agents); return; } // (layout2 r3) ((peds r2) anti-clone)
     const r = mulberry32(b.id * 7349 + 17);
