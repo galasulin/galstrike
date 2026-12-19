@@ -29,9 +29,9 @@ import { createTitle } from '../../ui/menus/title.js';
 import { createPhotoUI } from '../../ui/menus/photo.js';
 import { createTouch } from '../../ui/touch.js';
 import { t as i18nT, bindSave } from '../../ui/i18n.js';
-import { getQuality, gpuTierFromName, gpuName } from '../../render/quality.js';
+import { getQuality, gpuTierFromName, gpuName, isLite, dprCap } from '../../render/quality.js';
 
-function detectGpuTier(renderer) { return gpuTierFromName(gpuName(renderer.getContext())); }
+function detectGpuTier(renderer) { return isLite() ? 'low' : gpuTierFromName(gpuName(renderer.getContext())); } // (GalStrike) Lite mode boots 'low'
 
 export function initSystems(ctx) {
   if (ctx.sys) return ctx.sys;
@@ -109,8 +109,8 @@ export function initSystems(ctx) {
     ctx.lighting?.setDryPuddles?.(s.puddles !== false); // (user r-nopuddles)
     if (s.renderScale !== appliedScale) {
       appliedScale = s.renderScale;
-      if (appliedScale !== 1 || ctx.renderer.getPixelRatio() !== Math.min(devicePixelRatio, 1.5)) {
-        ctx.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5) * s.renderScale * (ctx.dynRes?.scale ?? 1));
+      if (appliedScale !== 1 || ctx.renderer.getPixelRatio() !== Math.min(devicePixelRatio, dprCap())) {
+        ctx.renderer.setPixelRatio(Math.min(devicePixelRatio, dprCap()) * s.renderScale * (ctx.dynRes?.scale ?? 1));
         ctx.renderer.setSize(innerWidth, innerHeight); ctx.pipeline.setSize?.(innerWidth, innerHeight);
       }
     }

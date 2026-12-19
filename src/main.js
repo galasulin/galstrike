@@ -19,6 +19,7 @@ import { SHOTS } from './shots.js';
 import { createWarmup } from './render/warmup.js'; // (perf r3)
 import { REFL_LAYER } from './world/water.js';
 import { BIG_CASTER_LAYER } from './render/csm.js';
+import { isLite, dprCap, LITE_TEX } from './render/quality.js'; // (GalStrike) Lite mode (phones / tablets)
 
 const params = new URLSearchParams(location.search);
 const shotName = params.get('shot');
@@ -26,7 +27,9 @@ const shotName = params.get('shot');
 const boot = window.__boot || { stage: async () => {}, sub() {}, done() {} };
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, reversedDepthBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, dprCap()));
+// (GalStrike) Lite: three.js downsizes any image texture above this on upload (ad / sign / road atlases 2048-4096 px)
+if (isLite()) renderer.capabilities.maxTextureSize = Math.min(renderer.capabilities.maxTextureSize, LITE_TEX);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -116,7 +119,7 @@ if (shotName) {
     if (Math.abs(next - dyn.scale) < 0.01) return;
     dyn.scale = next; dyn.cool = 4;
     const user = ctx.sys?.save?.state?.settings?.renderScale ?? 1;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5) * user * dyn.scale);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, dprCap()) * user * dyn.scale);
     renderer.setSize(innerWidth, innerHeight); pipeline.setSize(innerWidth, innerHeight);
   }
   function frame(realDt) {

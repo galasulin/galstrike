@@ -9,6 +9,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Animator } from './anim/animator.js';
 import { legacyAnim } from './anim/legacy.js';
 import { applySuitFabric } from './suitfabric.js';
+import { liteModelTextures } from '../render/quality.js'; // (GalStrike) Lite mode
 
 const LOGICAL = ['hips', 'spine', 'chest', 'neck', 'head',
   'upperArmL', 'lowerArmL', 'handL', 'upperArmR', 'lowerArmR', 'handR',
@@ -238,6 +239,7 @@ export async function loadCharacter(renderer) {
     // single request: a missing file (or the dev server's HTML fallback) makes GLTFLoader throw -> placeholder below
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
     gltf = await loader.loadAsync(url);
+    await liteModelTextures(gltf.scene);
     source = 'glb';
   } catch (e) { console.warn('[player] spiderman.glb failed to load, using placeholder', e); gltf = null; }
 

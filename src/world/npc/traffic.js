@@ -8,6 +8,7 @@
 //  * rendering: 3 instanced tiers per vehicle type (Blender model < 90 m, procedural low-poly < 250 m, proxy box
 //    beyond), CPU frustum culling, brake lights via per-instance state.
 import * as THREE from 'three';
+import { liteScale } from '../../render/quality.js'; // (GalStrike) Lite mode: fewer cars
 import { G, mulberry32, hash2, islandNear, bikeLaneAt, DIAG_SEGS, diagD } from '../layout.js'; // (layout2 r3) islandNear, bikeLaneAt
 import { connector, connAt, mapPhase, bridgeJunctions } from './roads.js';
 import { createJunctions } from './junctions.js'; // (citylife junctions) conflict / reservation model
@@ -31,7 +32,7 @@ const PLAYER_R = 0.5;        // player body half-width used by drivers (arms + s
 // (the edge inflow can't replace the cars driving out of the 640 m radius: ~1000 cars at load -> ~320 after 5 min with the
 // camera parked), so a stationary view emptied out whatever the spawn gaps were. The refill below tops links up out of view.
 const DENSITY = { av: 31, st: 44, ws: 20, dg: 41, dg1: 80, map: 27, br: 31 }; // br: bridge decks (roads.js BRIDGE_DENSITY) // dg1: one-way lower Broadway (2 lanes carry what 4 did)
-let densityScale = 1; // api.setDensity(k): scales DENSITY
+let densityScale = liteScale(0.6); // api.setDensity(k): scales DENSITY ((GalStrike) Lite mode starts at 0.6)
 
 export const VTYPES = {
   // (vehicles r1) real-world sizes of the Blender models (tools/blender/city_vehicles.py SPECS)
@@ -322,7 +323,7 @@ export function createTraffic({ scene, roads, phase, geos, mats, models = null }
       c.v = c.v0 * (0.55 + rng() * 0.35);
       if (light !== 2 && dStop > -0.5) c.v = Math.min(c.v, Math.sqrt(2 * 2.5 * Math.max(0, dStop - 1.5)));
       list.push(c); cars.push(c);
-      // (street r9, street agent) platoons released by the upstream light: tight bunches of 2-6 cars, then open road
+      // (street r9, street agent) platoons released by the previous light: tight bunches of 2-6 cars, then open road
       // (critic: 'evenly spaced traffic'); mean density about the same as the old uniform [s0, s1] spacing
       // (street r10) director: 'avenue reads as a traffic jam' -> avenues: smaller platoons (1-4), ~2.3x longer open gaps
       const avL = L.kind !== 'st';
