@@ -21,6 +21,7 @@ body.touch-ui #hud .mm-wrap { top: calc(env(safe-area-inset-top, 0px) + 66px); b
   width: clamp(120px, 17vw, 190px); min-width: 0; }
 body.touch-ui #hud .mm { transform-origin: 100% 0; }
 @media (max-height: 480px) { body.touch-ui #hud .mm-wrap { width: 108px; top: calc(env(safe-area-inset-top, 0px) + 62px); } }
+@media (max-height: 480px) { body.touch-ui #sys-root .sys-toasts { top: calc(11vh + 92px); } } /* below the objective card */
 body.touch-ui #sys-root .sys-crime { right: auto; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 10px); width: min(300px, 44vw); }
 body.touch-ui #sys-root .sys-prompt .ring b { font-size: 0; }
 
@@ -59,6 +60,18 @@ body.touch-ui #sys-root .sys-prompt .ring b { font-size: 0; }
 #touch-ui .s5 { right: calc(var(--mr) + (var(--bb) - var(--b)) / 2); bottom: calc(var(--mb) + var(--bb) + var(--b) + var(--g) * 2); }
 #touch-ui .s6 { right: calc(var(--mr) + var(--bb) + var(--g) * .6); bottom: calc(var(--mb) + var(--bb) + var(--b) + var(--g) * 1.6); }
 #touch-ui .s7 { right: calc(var(--mr) + var(--bb) + var(--b) + var(--g) * 2); bottom: calc(var(--mb) + var(--b) + var(--g)); }
+/* short screens (a phone held sideways, less the browser bars): the top pair of the button stack moves to a fourth column, so
+   nothing reaches the minimap */
+@media (max-height: 384px) {
+  #touch-ui .s5 { right: calc(var(--mr) + var(--bb) + var(--b) * 2 + var(--g) * 3); bottom: var(--mb); }
+  #touch-ui .s6 { right: calc(var(--mr) + var(--bb) + var(--b) * 2 + var(--g) * 3); bottom: calc(var(--mb) + var(--b) + var(--g)); }
+}
+@media (max-height: 330px) {
+  #touch-ui { --b: 46px; --g: 9px; --mb: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+  #touch-ui .top .btn { width: 40px; height: 40px; font-size: 10px; }
+  body.touch-ui #hud .mm-wrap { width: 92px; top: calc(env(safe-area-inset-top, 0px) + 56px); }
+  body.touch-ui #hud .mm-compass { min-height: 18px; }
+}
 #touch-ui .top { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 16px); display: flex; gap: 10px; }
 #touch-ui .top .btn, #touch-back { position: relative; width: 48px; height: 48px; border-radius: 10px; font-size: 11px; }
 #touch-back { position: fixed; z-index: 45; top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 16px);
@@ -66,12 +79,30 @@ body.touch-ui #sys-root .sys-prompt .ring b { font-size: 0; }
   background: rgba(9,17,42,.7); box-shadow: inset 0 0 0 2px rgba(185,198,230,.55); font: 800 14px/1 var(--sys-head, sans-serif); letter-spacing: .14em; }
 #touch-back.on { display: flex; }
 #touch-back.down { background: rgba(227,38,47,.78); }
+/* pause menu on a phone held sideways: room for Back in the header, no keyboard hints, and every side list scrolls inside the
+   screen instead of running under the footer */
+@media (max-height: 520px) {
+  body.touch-ui .sys-menu .top { height: 64px; padding-inline-end: calc(env(safe-area-inset-right, 0px) + 112px); gap: 10px; }
+  body.touch-ui .sys-menu .brand, body.touch-ui .sys-menu .tabs .qe, body.touch-ui .sys-menu .foot .hints, body.touch-ui .sys-map .zoomhint { display: none; }
+  body.touch-ui .sys-menu .stats .xpcol { display: none; }
+  body.touch-ui .sys-menu .tabs { justify-content: flex-start; }
+  body.touch-ui .sys-menu .foot { height: 26px; }
+  body.touch-ui .sys-menu .body { top: 64px; bottom: 26px; }
+  body.touch-ui .sys-menu .page > .cats, body.touch-ui .sys-map .legend { box-sizing: border-box; max-height: 100%; overflow-y: auto; scrollbar-width: none; touch-action: pan-y; }
+  body.touch-ui .sys-map .legend { top: 8px; max-height: calc(100% - 16px); padding-top: 12px; }
+  body.touch-ui .sys-menu .page > .cats { width: 34vw; }
+  body.touch-ui .sys-menu .page .main, body.touch-ui .sys-menu .page .side, body.touch-ui .sys-menu .detail { touch-action: pan-y; }
+  body.touch-ui .sys-skills .detail { min-width: 200px; }
+  body.touch-ui .sys-tree { --n: clamp(26px, 10vh, 40px); padding: 10px 14px; }
+  body.touch-ui .sys-tree .nodes { inset: calc(34px + 7vh) 32px calc(var(--n) * .5 + 10px); }
+  body.touch-ui .sys-tree .sys-node label { display: none; } /* the name is in the detail panel of the tapped skill */
+}
 #touch-rotate { position: fixed; inset: 0; z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
   background: #040509; color: #f4f6fb; font: 800 22px/1.2 var(--sys-head, 'GalStrike Condensed', sans-serif); letter-spacing: .12em; text-transform: uppercase; text-align: center; padding: 24px; }
 #touch-rotate svg { width: 72px; height: 72px; fill: none; stroke: #e3262f; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; animation: touchRot 2.2s ease-in-out infinite; }
 #touch-rotate small { font: 500 14px/1.4 var(--sys-body, sans-serif); letter-spacing: .04em; text-transform: none; color: #b9c6e6; }
 @keyframes touchRot { 0%, 25% { transform: rotate(0) } 55%, 100% { transform: rotate(-90deg) } }
-@media (orientation: portrait) and (max-width: 600px) { body.touch-ui #touch-rotate { display: flex; } }
+@media (orientation: portrait) and (max-width: 600px) { body.touch-ui #touch-rotate:not(.off) { display: flex; } } /* .off: the title menu works upright too */
 `;
 
 const I = {
@@ -141,7 +172,7 @@ export function createTouch(sys) {
       <div class="top">${B('', 'map', 'Map')}${B('', 'pause', 'Pause')}</div>`;
     document.body.appendChild(root);
     const back = document.createElement('div'); back.id = 'touch-back'; const back_ = () => { back.textContent = tr('touch.back'); }; back_(); document.body.appendChild(back);
-    const rot = document.createElement('div'); rot.id = 'touch-rotate';
+    const rot = document.createElement('div'); rot.id = 'touch-rotate'; rot.classList.toggle('off', flow.mode === 'title');
     rot.innerHTML = `<svg viewBox="0 0 48 48"><rect x="15" y="6" width="18" height="36" rx="3"/><path d="M21 37 H27"/></svg><b></b><small></small>`;
     document.body.appendChild(rot);
     const labels = () => {
@@ -326,7 +357,7 @@ export function createTouch(sys) {
       for (const c of pendingUp) if (input.pollN > (pressedAt.get(c) ?? -1)) { input.release(c); pendingUp.delete(c); }
       const play = flow.mode === 'play';
       if (play !== shown) { shown = play; root.classList.toggle('on', play); if (!play) releaseAll(); }
-      back.classList.toggle('on', flow.mode === 'menu');
+      back.classList.toggle('on', flow.mode === 'menu'); rot.classList.toggle('off', flow.mode === 'title');
       if (!play) return;
       if (parkour) input.press('ShiftLeft'); // flow.clearInput() (mode changes) wipes synthetic keys
       const fight = !!(sys.inCombat?.() || ctx.combat?.engaged);

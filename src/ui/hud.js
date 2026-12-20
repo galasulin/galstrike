@@ -34,6 +34,15 @@ function css() {
     background:linear-gradient(90deg,rgba(8,14,34,.62),rgba(8,14,34,0));padding:10px 26px 10px 14px;border-left:2px solid #e23b3b;transition:opacity 1.2s}
   .help b{display:inline-block;min-width:96px;color:#ffd35a;font-weight:700}
   .help .t{font-weight:700;font-size:13px;color:#9fb6ea;letter-spacing:.18em;margin-bottom:4px}
+  .help .x{display:none}
+  /* small screens: at most a third of the screen, scrolls inside, and an X closes it (H still toggles it) */
+  @media (max-width:760px),(max-height:520px){
+    #hud .help{box-sizing:border-box;font-size:12px!important;line-height:1.35!important;max-width:min(60vw,560px)!important;max-height:50vh;overflow-y:auto;padding-top:6px!important;padding-bottom:6px!important;background:rgba(8,14,34,.78)!important}
+    #hud .help.shown{pointer-events:auto}
+    #hud .help b{min-width:70px}
+    #hud .help .x{display:block;position:sticky;top:0;float:inline-end;width:40px;height:40px;margin:0;padding:0;border:0;border-radius:8px;background:rgba(227,38,47,.85);color:#fff;font:700 22px/40px sans-serif;text-align:center;cursor:pointer}
+  }
+  @media (max-width:760px) and (orientation:portrait){#hud .help{max-width:92vw!important;max-height:33vh}}
   .dbg{position:absolute;left:10px;top:8px;font:12px monospace;color:#cfe;opacity:.55;text-shadow:0 1px 2px #000}
   `;
   document.head.appendChild(s);
@@ -88,7 +97,7 @@ export function createHud({ player, world, camera }) {
   const compassC = root.querySelector('.mm-compass canvas'), mapC = root.querySelector('.mm-map canvas');
   // (i18n) controls help: key label + description per row (hud.help.*), rebuilt when the language changes
   const HELP = [['WASD', 'move'], ['k.mouse', 'mouse'], ['k.rmouse', 'swing'], ['Shift', 'shift'], ['Space', 'space'], ['k.emouse', 'zip'], ['T', 'rope'], ['k.ewall', 'wallzip'], ['Q', 'boost'], ['W', 'dive'], ['k.ctrlmouse', 'sling'], ['C / Ctrl', 'drop'], ['H', 'toggle']];
-  const helpHtml = () => `<div class="t">${tr('hud.help.title')}</div>` + HELP.map(([k, d]) => `<div><b>${k.startsWith('k.') ? tr('hud.help.' + k) : k}</b>${tr('hud.help.' + d).replace(/◯/g, '<span style="color:#fff">&#9711;</span>')}</div>`).join('');
+  const helpHtml = () => `<button class="x" type="button" aria-label="${tr('hud.help.toggle')}">×</button><div class="t">${tr('hud.help.title')}</div>` + HELP.map(([k, d]) => `<div><b>${k.startsWith('k.') ? tr('hud.help.' + k) : k}</b>${tr('hud.help.' + d).replace(/◯/g, '<span style="color:#fff">&#9711;</span>')}</div>`).join('');
   root.querySelector('.help').innerHTML = helpHtml(); onLangChange(() => { root.querySelector('.help').innerHTML = helpHtml(); });
   const help = root.querySelector('.help'), ind = root.querySelector('.obj-ind'), chev = root.querySelector('.chev'), dbg = root.querySelector('.dbg');
   const debug = new URLSearchParams(location.search).has('debug');
@@ -98,6 +107,8 @@ export function createHud({ player, world, camera }) {
   // help: shown for the first 30 s of play, then collapsed; H toggles it (a manual show stays until H again)
   let helpManual = false;
   addEventListener('keydown', e => { if (e.code === 'KeyH') { helpOn = !helpOn; helpT = 0; helpManual = helpOn; } });
+
+  help.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target.closest('.x')) { helpOn = helpManual = false; help.style.transition = 'none'; } }); // (small screens only: .x is hidden otherwise)
 
   // ---------------- offscreen map
   let off = null, offCtx = null, ox = 0, oz = 0, OW = 0, OH = 0, sampling = null;
@@ -263,7 +274,7 @@ export function createHud({ player, world, camera }) {
       t += dt; tryFeatures(); sampleSome(off && sampling ? 700 : 0);
       reticle?.update(dt, camera, { candidates: player.zipCandidates || [], best: player.zipTarget, aiming: !!player.aiming, visible });
       if (!visible) return;
-      helpT += dt; help.style.opacity = helpOn && (helpManual || helpT < 30) ? 1 : 0;
+      helpT += dt; { const on = helpOn && (helpManual || helpT < 30); help.style.opacity = on ? 1 : 0; help.classList.toggle('shown', on); }
       const cd = camera.getWorldDirection(_hd); const heading = Math.atan2(cd.x, cd.z);
       drawCompass(heading); drawIndicator();
       mmT += dt; if (mmT >= 1 / 30) { mmT = 0; drawMap(heading); mmFrame++; } // minimap at 30 Hz (systems overlay follows mmFrame)
