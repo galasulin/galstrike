@@ -46,8 +46,26 @@ const CSS = `
   font: 700 13px/1 var(--sys-body, sans-serif); color: #fff; background: rgba(6,12,28,.78); border: 1px solid rgba(160,180,230,.3); padding: 10px 12px; }
 @media (max-width: 760px), (max-height: 520px) {
   .gs-title .qs { display: block; }
+  .gs-title .lang { top: calc(env(safe-area-inset-top, 0px) + 16px); }
   .gs-title .panel { display: none; box-sizing: border-box; top: calc(env(safe-area-inset-top, 0px) + 60px); bottom: auto; right: 16px; left: 16px; width: auto; max-height: calc(100% - 80px); overflow-y: auto; z-index: 2; background: rgba(6,12,28,.94); }
   .gs-title.qs-open .panel { display: block; }
+  body:has(.gs-title.on) .sys-toasts { visibility: hidden; } /* a tutorial toast would sit on top of the menu */
+}
+/* phone held sideways: title + menu shrink to fit the height, the setup toggle sits next to the language switch (away from
+   the title) and the open panel takes the empty half (Hebrew font sizes: rtl.css) */
+@media (max-height: 520px) and (min-width: 480px) {
+  .gs-title { padding-bottom: max(12px, 4vh); }
+  .gs-title .kick { font-size: 11px; margin-bottom: 6px; }
+  .gs-title h1 { font-size: clamp(38px, 14vh, 72px); }
+  .gs-title .by { margin: 6px 0 clamp(4px, 2.5vh, 14px); font-size: 14px; }
+  .gs-title nav { gap: clamp(0px, 1vh, 6px); }
+  .gs-title nav button { font-size: clamp(18px, 6vh, 26px); padding: clamp(4px, 1.6vh, 8px) 18px clamp(4px, 1.6vh, 8px) 14px; }
+  .gs-title .hint { margin-top: clamp(4px, 2vh, 14px); font-size: 11px; }
+  .gs-title .qs { inset-inline-start: auto; inset-inline-end: calc(5vw + 108px); }
+  .gs-title .panel { left: auto; right: 3vw; width: min(430px, 50vw); padding: 10px 14px; }
+  .gs-title .panel h4 { margin-bottom: 8px; } .gs-title .panel h4 + * { margin-bottom: 10px; }
+  .gs-title .chips { gap: 4px; } .gs-title .chips button { padding: 7px 8px; letter-spacing: .02em; }
+  .gs-title .mute { margin-top: 4px; }
 }
 `;
 

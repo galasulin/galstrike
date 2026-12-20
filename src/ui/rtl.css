@@ -212,6 +212,13 @@ html.lang-he .gs-title .hint { font-size: 15px; }
 html[dir=rtl] .gs-title .hint { direction: rtl; unicode-bidi: plaintext; }
 html[dir=rtl] .gs-title .panel { right: auto; left: 5vw; }
 @media (max-width: 900px), (max-height: 560px) { html[dir=rtl] .gs-title .panel { right: auto; left: 3vw; } }
+@media (max-height: 520px) and (min-width: 480px) { /* phone held sideways (see menus/title.js) */
+  html.lang-he .gs-title .kick { font-size: 13px; }
+  html.lang-he .gs-title .by { font-size: 15px; }
+  html.lang-he .gs-title nav button { font-size: clamp(19px, 6.4vh, 28px); padding-top: clamp(2px, 1.2vh, 6px); padding-bottom: clamp(3px, 1.4vh, 8px); }
+  html.lang-he .gs-title .hint { font-size: 12px; }
+}
+@media (max-width: 760px) and (orientation: portrait) { html[dir=rtl] .gs-title .panel { left: 16px; right: 16px; } }
 html.lang-he .gs-title .panel h4 { font: 700 14px/1 var(--sys-body); }
 html.lang-he .gs-title .chips button { font: 600 14px/1 var(--sys-body); }
 html[dir=rtl] .gs-title .snd output { text-align: left; }
