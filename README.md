@@ -117,7 +117,7 @@ There is no install and no plugin. The project is also a demonstration of agenti
 - Lean first load: city textures are WebP (colour maps q90, normal and data maps lossless), about 81 MB per first visit instead of 102 MB. The loading screen shows live download progress, offers a reload after a long stall, and recovers on its own when a cached page points at files from an older deploy.
 - GPUs with 16 fragment texture units (Chrome / Edge on Windows through ANGLE D3D11, Apple Metal) start the night-lighting shaders on the variant that fits, instead of failing the link and recompiling (shader stage 27 s → 18 s on an RTX 4060 laptop).
 - Gamepad support (Xbox / PlayStation standard mapping), including D-pad interact.
-- Touch and tablets: on-screen controls switch on with the first touch (floating joystick, drag-to-look, Swing, Jump, Zip, Boost, Dive and Parkour buttons, a context Use button near towers, a separate combat set). Pinch-zoom and scrolling are blocked, safe areas are respected, and phones in portrait get a *rotate your device* hint. Desktop is untouched.
+- Touch and tablets: on-screen controls switch on with the first touch (floating joystick, drag-to-look, Swing, Jump, Zip, Boost, Dive and Parkour buttons, a context Use button near towers, a separate combat set). Pinch-zoom and scrolling are blocked, safe areas are respected, and the start screen works in both orientations, and a phone held upright gets a *rotate your device* hint once play starts. Desktop is untouched.
 - Lite mode for phones and tablets, on by default on touch-only devices: textures capped at 1024 px, render resolution capped at 1x instead of 1.5x, the Low preset and 40% lower crowd and traffic density. The city, missions and collision stay the same. Change it under Settings → Graphics.
 - Offline cache: after the first full load the game starts with no connection. In a local test the first visit transferred 87 MB and the second one no game files at all, with loading down from 45 s to 27 s. After a deploy only the files that changed are downloaded again.
 
@@ -154,8 +154,8 @@ flowchart LR
 |---|---:|---:|---|
 | `src/world/` | 52 | 32,057 | City layout, buildings, facades, rooftops, Times Square, parks, bridges, waterfront, signage, collision, traffic and crowds |
 | `src/player/` | 21 | 8,611 | Traversal state machine, rope physics, web visuals, camera, input, animation rig and gait |
-| `src/game/` | 29 | 6,761 | Open-world systems (towers, crimes, missions, achievements, suits, progression, save, audio, photo mode) and combat |
-| `src/ui/` | 20 | 3,944 | HUD, minimap, pause-menu pages, start screen, i18n, touch controls |
+| `src/game/` | 29 | 6,763 | Open-world systems (towers, crimes, missions, achievements, suits, progression, save, audio, photo mode) and combat |
+| `src/ui/` | 20 | 4,011 | HUD, minimap, pause-menu pages, start screen, i18n, touch controls |
 | `src/render/` | 14 | 4,875 | Post-processing pipeline, cascaded shadows, sky and clouds, time of day, quality presets, shader warm-up |
 | `src/` (root) | 3 | 491 | `main.js` (renderer, loop, dynamic resolution), `shots.js` (deterministic capture poses) and `sw.template.js` (offline cache) |
 
@@ -163,7 +163,7 @@ flowchart LR
 
 | Parameter | Value |
 |---|---|
-| Source | 139 files in `src/` (137 JavaScript ES modules, 2 CSS), 56,739 lines |
+| Source | 139 files in `src/` (137 JavaScript ES modules, 2 CSS), 56,808 lines |
 | Runtime dependencies | `three` ^0.186.0, `n8ao` ^2.0.1, `@fontsource/secular-one`, `@fontsource-variable/heebo` |
 | Build | Vite ^8.3.0, `build.target: esnext`; base path `/galstrike/` when `GH_PAGES=1` |
 | Node.js (local build) | 20.19+ or 22.12+; CI builds on Node 22 |
