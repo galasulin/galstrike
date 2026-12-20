@@ -74,10 +74,11 @@ export function createAudio() {
   async function load() {
     try {
       man = await (await fetch(BASE + 'manifest.json')).json();
+      // manifest urls are file names next to manifest.json: BASE keeps them right under any site path (/galstrike/ on Pages)
       // small sprites first (UI / traversal are heard right away), then the loops, then the music stems
-      await Promise.all(Object.entries(man.sprites).map(async ([k, s]) => { bufs[k] = await fetchBuf(s.url); }));
-      await Promise.all(Object.entries(man.loops).map(async ([k, s]) => { lbufs[k] = await fetchBuf(s.url); }));
-      for (const k of STEMS) if (man.music[k]) mbufs[k] = await fetchBuf(man.music[k].url);
+      await Promise.all(Object.entries(man.sprites).map(async ([k, s]) => { bufs[k] = await fetchBuf(BASE + s.url); }));
+      await Promise.all(Object.entries(man.loops).map(async ([k, s]) => { lbufs[k] = await fetchBuf(BASE + s.url); }));
+      for (const k of STEMS) if (man.music[k]) mbufs[k] = await fetchBuf(BASE + man.music[k].url);
       startMusic();
       try { for (const [k, f] of Object.entries(ORCH)) orch.bufs[k] = await fetchBuf(BASE + f); startOrch(); }
       catch (e) { console.warn('[audio] orchestral score missing (python3 tools/audio/orchestral_v2.py --game):', e?.message || e); }
@@ -306,7 +307,8 @@ export function createAudio() {
   }
 
   function setVolumes(s) {
-    vol.master = s.muted ? 0 : (s.masterVolume ?? 1); // (GalStrike) mute keeps the slider values vol.music = s.musicVolume ?? D; vol.sfx = s.sfxVolume ?? D; vol.ambience = s.ambienceVolume ?? D; vol.ui = s.uiVolume ?? D;
+    vol.master = s.muted ? 0 : (s.masterVolume ?? 1); // (GalStrike) mute keeps the slider values
+    vol.music = s.musicVolume ?? D; vol.sfx = s.sfxVolume ?? D; vol.ambience = s.ambienceVolume ?? D; vol.ui = s.uiVolume ?? D;
     if (!ready) return; const t = now();
     master.gain.setTargetAtTime(vol.master, t, 0.05); bus.music.gain.setTargetAtTime(vol.music * TRIM.music, t, 0.05); bus.sfx.gain.setTargetAtTime(vol.sfx * TRIM.sfx, t, 0.05);
     bus.ambience.gain.setTargetAtTime(vol.ambience * TRIM.ambience, t, 0.05); bus.ui.gain.setTargetAtTime(vol.ui * TRIM.ui, t, 0.05);
