@@ -388,7 +388,10 @@ vWPos = fwp.xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);
 `;
 
 const FRAG_DECL = /* glsl */`
-uniform highp sampler2DArray tWallC; uniform highp sampler2DArray tWallN; uniform highp sampler2DArray tWallH; uniform sampler2D tDetail;
+uniform highp sampler2DArray tWallC; uniform highp sampler2DArray tWallN; uniform highp sampler2DArray tWallH;
+#ifndef FAC_DETAIL_LAYER
+uniform sampler2D tDetail;
+#endif
 uniform sampler2D tInterior; uniform sampler2D tSigns; uniform sampler2D tNoise;
 uniform float uInteriorGain; uniform float uShopGain; uniform float uNightK; uniform float uDnTime; // (daynight)
 // (night) landmark crown floodlights (addCrownFlood): per flood A = lit box x0,z0,x1,z1; B = y0 (terrace), y1, reach
@@ -511,7 +514,11 @@ Surf wallSurf(vec2 uvm, float L, vec3 tint) {
   if (masonL) o.rough = clamp(max(o.rough, 0.74) + 0.18 * (rbk - 0.5), 0.6, 1.0);
   vec2 nxy = (d.rg * 2.0 - 1.0) * (1.0 - 0.5 * fl) * (masonL ? 1.0 + 0.7 * (1.0 - fl) : 1.0); // (textures r4) x1.7 relief
   if (gDet > 0.0) { // micro detail normal (0.5 m tile) close to the camera
+    #ifdef FAC_DETAIL_LAYER // (GalStrike) detail_nrm is a layer of the wall normals (textures.js): saves a texture unit
+    vec2 dn = textureGrad(tWallN, vec3(uvm * 2.0, float(FAC_DETAIL_LAYER)), gDx * 2.0, gDy * 2.0).rg * 2.0 - 1.0;
+    #else
     vec2 dn = textureGrad(tDetail, uvm * 2.0, gDx * 2.0, gDy * 2.0).rg * 2.0 - 1.0;
+    #endif
     nxy += dn * gDet * (L > 4.5 && L < 7.5 ? 0.25 : 0.6);
   }
   o.n = normalize(vec3(nxy, sqrt(max(0.0, 1.0 - dot(nxy, nxy)))));
@@ -1518,6 +1525,7 @@ Surf facade() {
 
 export function createFacadeMaterial(T) {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0 });
+  if (T.detailLayer >= 0) mat.defines.FAC_DETAIL_LAYER = T.detailLayer;
   const uniforms = {
     tWallC: { value: T.wallsCol }, tWallN: { value: T.wallsNrm }, tWallH: { value: T.wallsHao }, tDetail: { value: T.detailNrm }, tInterior: { value: T.interiors },
     tSigns: { value: T.signs }, tNoise: { value: T.noise }, uInteriorGain: { value: 0.5 }, uShopGain: { value: 0.7 },

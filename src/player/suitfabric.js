@@ -16,45 +16,48 @@ import * as THREE from 'three';
 import { addShaderPatch } from '../render/materials.js';
 import { nightK } from '../render/daynight.js';
 import { cityAmbient } from '../render/citylights.js';
+import { arrayFromImages, loadImageRetry } from '../world/textures.js';
 
 const uniforms = {
   uFabOn: { value: 0 },
-  uFabHex: { value: null }, uFabKnit: { value: null },
+  uFabTex: { value: null }, // layer 0 hex, 1 knit: one array = one texture unit (GalStrike: 16-unit GPUs, ANGLE D3D11)
   // x: baked-map texels per UV unit (hex registration, cell pitch ~2.5 mm), y: knit tiles per UV unit (tile = 10 threads, ~1.2 mm),
   // z: detail normal strength, w: cavity (albedo) strength
   uFabP: { value: new THREE.Vector4(4096, 147, 0.85, 0.18) },
   uFabNightK: nightK, // (night r12)
   uCityAmbLo: cityAmbient.lo, uCityAmbHi: cityAmbient.hi, // (user r-amb) area ambient of the lit blocks around the player
 };
-let want = true, loaded = 0, readyRes;
+let want = true, loaded = 0, loading = false, readyRes;
 const fabOff = typeof location !== 'undefined' && new URLSearchParams(location.search).get('fabric') === '0'; // A/B: ?fabric=0 = raw GLB material
 /** resolves once both detail textures are in (screenshots wait on it) */
 export const suitFabricReady = new Promise(r => { readyRes = r; });
-const sync = () => { uniforms.uFabOn.value = want && !fabOff && loaded === 2 ? 1 : 0; if (loaded === 2) readyRes(); };
+const sync = () => { uniforms.uFabOn.value = want && !fabOff && loaded ? 1 : 0; if (loaded) readyRes(); };
 /** Advanced suit on/off (suits.js). Off = the material renders exactly as the GLB (other suits do their own thing). */
 export function setSuitFabric(on) { want = !!on; sync(); }
 
-function loadDetail(url, key) {
-  new THREE.TextureLoader().load(url, t => {
-    t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
-    t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
-    uniforms[key].value = t; loaded++; sync();
-  }, undefined, e => console.warn('[suitfabric] detail texture failed', url, e));
+function loadDetail(...urls) {
+  loading = true;
+  Promise.all(urls.map(u => loadImageRetry(u))).then(ims => {
+    uniforms.uFabTex.value = arrayFromImages(ims, ims[0].width, { srgb: false, aniso: 8 }); loaded = 1; sync();
+  }).catch(e => console.warn('[suitfabric] detail texture failed', urls, e));
 }
 
 export function applySuitFabric(root) {
   let mat = null;
   root.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) if (m?.name === 'SpiderSuit') mat = m; });
   if (!mat || mat.userData.__patches?.has('suitFabric')) return mat;
-  if (!uniforms.uFabHex.value && loaded === 0) { loadDetail(import.meta.env.BASE_URL + 'assets/tex/suit_weave_hex.webp', 'uFabHex'); loadDetail(import.meta.env.BASE_URL + 'assets/tex/suit_weave_knit.webp', 'uFabKnit'); }
+  if (!loading) loadDetail(import.meta.env.BASE_URL + 'assets/tex/suit_weave_hex.webp', import.meta.env.BASE_URL + 'assets/tex/suit_weave_knit.webp');
   addShaderPatch(mat, 'suitFabric', sh => {
     Object.assign(sh.uniforms, uniforms);
+    // (GalStrike) the GLB packs roughness (G) and metalness (B) in one image: sample it through one unit, not two
+    if (mat.metalnessMap && mat.metalnessMap === mat.roughnessMap) sh.fragmentShader = sh.fragmentShader
+      .replace('#include <metalnessmap_pars_fragment>', '#define metalnessMap roughnessMap');
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vFabP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFabP = position;');   // bind-pose position: sticks to the body
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform float uFabOn, uFabNightK; uniform sampler2D uFabHex, uFabKnit; uniform vec4 uFabP; uniform vec3 uCityAmbLo, uCityAmbHi;
+uniform float uFabOn, uFabNightK; uniform highp sampler2DArray uFabTex; uniform vec4 uFabP; uniform vec3 uCityAmbLo, uCityAmbHi;
 varying vec3 vFabP;
 float fabHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float fabNoise(vec3 x) { // value noise, -1..1
@@ -78,7 +81,7 @@ if (uFabOn > 0.5) {
   // instead of beating into moire. Tile = 4 x 4*sqrt3 cells = 23.094 x 40 texels (texture x runs along Blender v).
   vec2 fabPx = vec2(vMapUv.x, 1.0 - vMapUv.y) * uFabP.x - 0.5;
   vec2 uvH = vec2(fabPx.y / 23.094, fabPx.x / 40.0), uvK = vMapUv * uFabP.y;
-  fabHx = texture2D(uFabHex, uvH).rgb; fabKn = texture2D(uFabKnit, uvK).rgb;
+  fabHx = texture(uFabTex, vec3(uvH, 0.0)).rgb; fabKn = texture(uFabTex, vec3(uvK, 1.0)).rgb;
   // detail fades out once a hex cell (1/4 tile) covers < ~2 px (mips already average it; this stops the residual shimmer)
   float cellPx = 5.7735 / max(length(fwidth(fabPx)), 1e-6);   // hex cell = 5.77 baked texels
   fabFade = smoothstep(1.6, 4.0, cellPx);

@@ -6,7 +6,7 @@
 //
 // Clustering: a world-space XZ grid (N x N cells of CELL m) centred on the camera. Each cell lists up to SLOTS light
 // indices (the strongest at the cell centre win) and the highest point any of them reaches (fragments above skip the
-// loop). Light records live in a float texture (4 texels each). Both textures are rebuilt every frame on the CPU
+// loop). Light records live in the same float texture (4 texels each, rows 0..7, the grid below). It is rebuilt on the CPU
 // (only while nightK > 0; by day every fragment skips the block on one uniform branch).
 //
 // API (window.__ctx.cityLights, also imported by world modules):
@@ -37,13 +37,22 @@ const unifArr = new Float32Array(CL_UN * 16 + 4);
 let unifUsed = false;
 let globalNosh = false; // (GalStrike) CITYL_NOSH already in every lit program (16-unit GPUs, installCityLightChunks)
 
-const dataArr = new Float32Array(CL_MAXL * 16);
-const dataTex = new THREE.DataTexture(dataArr, 1024, CL_MAXL / 256, THREE.RGBAFormat, THREE.FloatType);
+// (GalStrike) ONE texture for the light records and the grid: GPUs with 16 fragment texture units (ANGLE D3D11 = Chrome /
+// Edge on Windows) have no room for two in the facade / suit programs. Rows 0..CL_ROWS-1: records (256 per row); below:
+// the grid, CL_N rows, street layer at x = 0, upper layer at x = CL_N * CL_TPC. Grid values are integers <= 65535 (exact in float32)
+const CL_W = 1024, CL_ROWS = CL_MAXL / 256;
+const dataArr = new Float32Array(CL_W * (CL_ROWS + CL_N) * 4);
+const dataTex = new THREE.DataTexture(dataArr, CL_W, CL_ROWS + CL_N, THREE.RGBAFormat, THREE.FloatType);
 dataTex.minFilter = dataTex.magFilter = THREE.NearestFilter; dataTex.generateMipmaps = false; dataTex.needsUpdate = true;
-const gridArr = new Uint16Array(CL_N * CL_TPC * CL_N * 2 * 4);
-const gridTex = new THREE.DataTexture(gridArr, CL_N * CL_TPC, CL_N * 2, THREE.RGBAIntegerFormat, THREE.UnsignedShortType);
-gridTex.internalFormat = 'RGBA16UI';
-gridTex.minFilter = gridTex.magFilter = THREE.NearestFilter; gridTex.generateMipmaps = false; gridTex.needsUpdate = true;
+const gridArr = dataArr.subarray(CL_W * CL_ROWS * 4);
+let gridPending = true; // the grid part has not reached the GPU yet: the next upload must be a full one
+dataTex.onUpdate = () => { gridPending = false; };
+function uploadAll() { dataTex.clearUpdateRanges(); gridPending = true; dataTex.needsUpdate = true; }
+function uploadRecords(n) { // records only (incremental frames: the grid is unchanged)
+  dataTex.clearUpdateRanges();
+  if (!gridPending) for (let y = 0, r = Math.max(1, Math.ceil(n / 256)); y < r; y++) dataTex.addUpdateRange(y * CL_W * 4, CL_W * 4);
+  dataTex.needsUpdate = true;
+}
 
 // shared uniform value (plain object: shared by reference across material clones)
 //   origin: xy grid origin (world x, z), z cell size, w on (0/1)
@@ -55,7 +64,7 @@ gridTex.minFilter = gridTex.magFilter = THREE.NearestFilter; gridTex.generateMip
 export const CL_SH_N = 4, CL_SH_TILE = 1024; // (night) 512: critic 'blocky ~15 px stair-steps' on the player's lamp shadow
 const shadowRT = new THREE.WebGLRenderTarget(CL_SH_TILE * 2, CL_SH_TILE * 2, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, generateMipmaps: false });
 shadowRT.texture.name = 'cityLightShadows';
-export const cityLightsShared = { data: dataTex, grid: gridTex, origin: new THREE.Vector4(0, 0, CL_CELL, 0), misc: new THREE.Vector4(1, 0, 0, 0),
+export const cityLightsShared = { data: dataTex, origin: new THREE.Vector4(0, 0, CL_CELL, 0), misc: new THREE.Vector4(1, 0, 0, 0),
   shM: Array.from({ length: CL_SH_N }, () => new THREE.Matrix4()), shMap: shadowRT.texture, shW: new THREE.Vector4() };
 
 // ------------------------------------------------------------------------------------------------ GLSL
@@ -78,9 +87,9 @@ const GLSL_PARS = /* glsl */`
 struct CityL { vec4 origin; vec4 misc; mat4 shM[ ${CL_SH_N} ]; vec4 shW; };
 uniform vec4 cityLU[ ${CL_UN * 4 + 1} ];
 #elif defined( CITYL_NOSH )
-struct CityL { sampler2D data; highp usampler2D grid; vec4 origin; vec4 misc; mat4 shM[ ${CL_SH_N} ]; vec4 shW; };
+struct CityL { sampler2D data; vec4 origin; vec4 misc; mat4 shM[ ${CL_SH_N} ]; vec4 shW; };
 #else
-struct CityL { sampler2D data; highp usampler2D grid; vec4 origin; vec4 misc; mat4 shM[ ${CL_SH_N} ]; sampler2D shMap; vec4 shW; };
+struct CityL { sampler2D data; vec4 origin; vec4 misc; mat4 shM[ ${CL_SH_N} ]; sampler2D shMap; vec4 shW; };
 #endif
 uniform CityL cityL;
 #ifdef CITYL_UNIF
@@ -187,8 +196,8 @@ int cityLCell( vec3 wp, out int bx, out int by, out uvec4 h0 ) {
   #endif
   bx = 0; by = 0; h0 = uvec4( 0u );
   if ( cityL.origin.w <= 0.0 || any( lessThan( cg, vec2( 0.0 ) ) ) || any( greaterThanEqual( cg, vec2( ${CL_N}.0 ) ) ) ) return 0;
-  ivec2 cc = ivec2( cg ); bx = cc.x * ${CL_TPC}; by = cc.y + ( wp.y >= ${CL_LAYER_Y}.0 ? ${CL_N} : 0 ); // height layer
-  h0 = texelFetch( cityL.grid, ivec2( bx, by ), 0 );
+  ivec2 cc = ivec2( cg ); bx = cc.x * ${CL_TPC} + ( wp.y >= ${CL_LAYER_Y}.0 ? ${CL_N * CL_TPC} : 0 ); by = cc.y + ${CL_ROWS}; // height layer
+  h0 = uvec4( texelFetch( cityL.data, ivec2( bx, by ), 0 ) );
   if ( wp.y > float( h0.y ) - 1000.0 ) return 0;
   return int( h0.x );
   #endif
@@ -198,7 +207,7 @@ int cityLIndex( int i, int bx, int by, uvec4 h0 ) {
   return i;
   #else
   if ( i < 2 ) return int( i == 0 ? h0.z : h0.w );
-  uvec4 hh = texelFetch( cityL.grid, ivec2( bx + 1 + ( i - 2 ) / 4, by ), 0 );
+  uvec4 hh = uvec4( texelFetch( cityL.data, ivec2( bx + 1 + ( i - 2 ) / 4, by ), 0 ) );
   return int( hh[ ( i - 2 ) & 3 ] );
   #endif
 }
@@ -485,7 +494,7 @@ function updateMoving(camera, k) {
   for (const p of providers) if (p.moving) { try { p.fn(movEmit, camera); } catch (e) { movOk = false; } if (!movOk) return false; }
   selectShadows(camera, k);
   for (let i = 0; i < cand.length; i++) { const r = cand[i]; if (r.type === 1) dataArr[i * 16 + 13] = r.shSlot; }
-  dataTex.needsUpdate = true;
+  uploadRecords(cand.length);
   return true;
 }
 // (r13) CITYL_UNIF materials: the CL_UN records of this frame's list that light the player most (luminance / distance^2,
@@ -637,10 +646,10 @@ function build(camera) {
     }
   }
   const tB = performance.now();
-  // grid texture: texel 0 = (count, maxY + 1000, idx0, idx1), texels 1..4 = 4 indices each
+  // grid part of the texture: texel 0 = (count, maxY + 1000, idx0, idx1), texels 1..4 = 4 indices each
   const G = gridArr;
   for (let c = 0; c < NC2; c++) {
-    const n0 = cellN[c], j = (c / CL_N) | 0, ii = c - j * CL_N, o = (j * CL_N * CL_TPC + ii * CL_TPC) * 4;
+    const n0 = cellN[c], j = (c / CL_N) | 0, ii = c - j * CL_N, up = j >= CL_N ? 1 : 0, o = ((j - up * CL_N) * CL_W + (up * CL_N + ii) * CL_TPC) * 4;
     G[o] = n0; if (!n0) continue; // empty cell: count 0 (the shader never reads its slots)
     used++;
     G[o + 1] = Math.min(65535, Math.max(0, Math.ceil(cellTop[c] + 1000)));
@@ -654,7 +663,7 @@ function build(camera) {
       for (let s = 0; s < n0; s++) G[o + 2 + s] = cellIdx[cw + srt[s]];
     } else for (let s = 0; s < n0; s++) G[o + 2 + s] = cellIdx[cw + s];
   }
-  dataTex.needsUpdate = true; gridTex.needsUpdate = true;
+  uploadAll();
   S.misc.z = cand.length;
   if (unifUsed) selectUnif(camera);
   const st = cityLights.stats; st.lights = cand.length; st.cells = used; st.maxCell = maxCell; st.ms = performance.now() - t0; const tE = performance.now(); st.split = { static: +(tG - t0).toFixed(2), providers: +(tP - tG).toFixed(2), records: +(tR - tP).toFixed(2), bin: +(tB - tR).toFixed(2), texture: +(tE - tB).toFixed(2) };

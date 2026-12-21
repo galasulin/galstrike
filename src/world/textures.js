@@ -68,7 +68,7 @@ function tex(im, { srgb = false, repeat = true, aniso = 8 } = {}) {
 }
 
 // Stack square images vertically in one tall image -> DataArrayTexture (layer i = i-th square)
-function arrayFromImages(images, size, { srgb, aniso }) {
+export function arrayFromImages(images, size, { srgb, aniso }) {
   const layers = images.reduce((n, im) => n + Math.round(im.height / im.width), 0);
   const data = new Uint8Array(size * size * 4 * layers);
   const cv = document.createElement('canvas');
@@ -128,7 +128,10 @@ export async function loadCityTextures(renderer) {
   // facade layers 0..7 + roofs 8..12 + (textures r2) 13 terracotta, 14 stucco, 15 red brick 2; hao layer 16 = grime decals
   const LK = isLite() ? 2 : 1; // (GalStrike) Lite mode: half-size facade arrays (DataArrayTextures are not downsized by three.js)
   T.wallsCol = arrayFromImages([ims.walls_col], 1024 / LK, { srgb: true, aniso });
-  T.wallsNrm = arrayFromImages([ims.walls_nrm], 512 / LK, { srgb: false, aniso }); // (textures r2) 512/layer (webp, half the VRAM)
+  // (GalStrike) layer 16 = detail_nrm (same 512 px, same filtering): one texture unit less in the facade shader, which needs
+  // all 16 of ANGLE D3D11. Not in Lite mode: its layers are half size and it has units to spare (fewer shadow cascades)
+  T.detailLayer = LK === 1 ? 16 : -1;
+  T.wallsNrm = arrayFromImages(LK === 1 ? [ims.walls_nrm, ims.detail_nrm] : [ims.walls_nrm], 512 / LK, { srgb: false, aniso }); // (textures r2) 512/layer (webp, half the VRAM)
   T.asphaltDecals = tex(ims.asphalt_decals, { repeat: false, aniso }); // (textures r3) $imagegen asphalt repair decals (colour ratio x0.5, linear)
   T.curbCol = tex(ims.curb_col, { srgb: true, aniso }); // (textures r2) $imagegen granite curbstone (ground.js sidewalk material)
   T.wallsHao = arrayFromImages([ims.walls_hao], 512 / LK, { srgb: false, aniso });
