@@ -208,6 +208,7 @@ export const en = {
   'bind.k.lmbHold': 'Left Mouse (hold)', 'bind.k.dodge': 'C / Ctrl · Space jump evades a warning', 'bind.k.fHold': 'F (hold)', 'bind.k.v': 'V (or pause menu)',
   'bind.pad.ls': 'Left Stick', 'bind.pad.rs': 'Right Stick', 'bind.pad.r2ground': 'R2 (ground)', 'bind.pad.interact': 'D-pad Up / X / Square (hold)', 'bind.pad.map': 'Touchpad / View',
   // title screen
+  'gpu.lost': 'The graphics card stopped responding', 'gpu.reloading': 'Your progress is saved. The game is reloading.', 'gpu.stopped': 'Your progress is saved. This keeps happening, so the game will not reload by itself. Closing other tabs and programs may help.', 'gpu.reload': 'Reload the game', 'gpu.back': 'Back in the game', 'gpu.backText': 'Your mission continues where it stopped.',
   'title.kick': 'Manhattan · Open World', 'title.by': 'A game by {name} · <span dir="rtl" lang="he">משחק מאת גל אסולין</span>', 'title.author': 'Gal Asulin', 'title.play': 'Play',
   'title.hint': 'Enter / A to select · ↑ ↓ to move', 'title.tod': 'Time & weather', 'title.quick': '⚙ Sound & weather', 'title.tod.day': 'Day', 'title.tod.morning': 'Morning', 'title.tod.sunset': 'Sunset',
   'title.tod.dusk': 'Dusk', 'title.tod.night': 'Night', 'title.tod.overcast': 'Rain', 'title.sound': 'Sound', 'title.master': 'Master',
@@ -342,6 +343,7 @@ export const he = {
   'bind.k.mouse': 'עכבר', 'bind.k.rmb': 'כפתור ימני', 'bind.k.eMmb': 'E / גלגלת', 'bind.k.tws': 'T, ואז W / S', 'bind.k.ctrlMouse': 'Ctrl + כפתור שמאלי / ימני',
   'bind.k.lmbHold': 'כפתור שמאלי (החזק)', 'bind.k.dodge': 'C / Ctrl · קפיצה ב-Space מתחמקת מאזהרה', 'bind.k.fHold': 'F (החזק)', 'bind.k.v': 'V (או תפריט השהיה)',
   'bind.pad.ls': 'סטיק שמאלי', 'bind.pad.rs': 'סטיק ימני', 'bind.pad.r2ground': 'R2 (קרקע)', 'bind.pad.interact': 'D-pad למעלה / X / ריבוע (החזק)', 'bind.pad.map': 'משטח מגע / View',
+  'gpu.lost': 'כרטיס המסך הפסיק להגיב', 'gpu.reloading': 'ההתקדמות שלך נשמרה. המשחק נטען מחדש.', 'gpu.stopped': 'ההתקדמות שלך נשמרה. התקלה חוזרת, ולכן המשחק לא ייטען מחדש לבד. סגירת לשוניות ותוכנות אחרות יכולה לעזור.', 'gpu.reload': 'טעינה מחדש', 'gpu.back': 'חזרת למשחק', 'gpu.backText': 'המשימה ממשיכה מהמקום שבו נעצרה.',
   'title.kick': 'מנהטן · עולם פתוח', 'title.by': 'משחק מאת {name}', 'title.author': 'גל אסולין', 'title.play': 'שחק',
   'title.hint': 'Enter / A לבחירה · ↑ ↓ לתזוזה', 'title.tod': 'שעה ומזג אוויר', 'title.quick': '⚙ סאונד ומזג אוויר', 'title.tod.day': 'יום', 'title.tod.morning': 'בוקר', 'title.tod.sunset': 'שקיעה',
   'title.tod.dusk': 'בין ערביים', 'title.tod.night': 'לילה', 'title.tod.overcast': 'גשם', 'title.sound': 'סאונד', 'title.master': 'ראשי',

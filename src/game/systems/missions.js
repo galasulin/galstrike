@@ -189,20 +189,32 @@ export function createMissions(sys) {
   }
 
   // ---------------------------------------------------------------- mission lifecycle
-  function start(id) {
+  // from: a snapshot() taken before a reload. The mission carries on at the same objective, with its points and time
+  function start(id, from = null) {
     const def = MISSIONS.find(m => m.id === id); if (!def || !isUnlocked(id)) return false;
     if (M) cleanup();
     hideResult();
     M = { def, idx: 0, t: 0, objs: def.obj.map(o => ({ o, count: 0, need: o.n || 1 })), pts: 0, dmg: 0, combo: 0, air: 0 };
+    if (from) { for (const k of ['idx', 't', 'pts', 'dmg', 'combo', 'air']) M[k] = from[k]; for (const st of M.objs.slice(0, M.idx)) { st.done = true; st.count = st.need; } }
     prevPos.copy(ctx.player.position);
     const n = MISSIONS.indexOf(def) + 1;
     ui.banner(t('mis.n', { n }), def.title, def.blurb, 'district');
     def.intro.forEach(([w, line], i) => setTimeout(() => { if (M?.def === def) ui.subtitle(t('speaker.' + w, null, w), t(`mission.${def.id}.intro.${i}`, null, line), 4200); }, 900 + i * 50));
     hud.classList.add('on');
     beginObjective();
+    if (from && M?.idx === from.idx && from.count) { // the part of the objective that was already done (its backpacks are in the save)
+      const st = M.objs[M.idx]; if (st.o.type === 'collect') st.need = Math.min(st.o.n, st.need + from.count);
+      st.count = Math.min(from.count, st.need - 1);
+    }
     emit('mission:start', { id });
     return true;
   }
+  function snapshot() {
+    if (!M) return null;
+    const st = M.objs[M.idx], race = st.o.type === 'race'; // a race starts over from its first ring: without the ring points
+    return { id: M.def.id, idx: M.idx, t: M.t, pts: M.pts - (race ? st.count * PTS.race : 0), dmg: M.dmg, combo: M.combo, air: M.air, count: race ? 0 : st.count };
+  }
+  function resume(s) { const def = MISSIONS.find(m => m.id === s?.id); return !!def && s.idx >= 0 && s.idx < def.obj.length && start(s.id, s); }
   function cleanup() {
     if (!M) return;
     for (const st of M.objs) clearRace(st);
@@ -301,7 +313,7 @@ export function createMissions(sys) {
   return {
     list: MISSIONS, isUnlocked, maxScore,
     get active() { return M; }, get result() { return result; },
-    start, abandon, fail, update, describe,
+    start, abandon, fail, update, describe, snapshot, resume,
     objective(p) {
       if (!M) return null; const st = cur(); const tg = targetOf(st);
       return { cap: t('mis.cap', { m: M.def.title }), text: describe(st.o, st), dist: tg ? Math.hypot(tg.x - p.x, tg.z - p.z) : null };
