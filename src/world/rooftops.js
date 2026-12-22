@@ -22,6 +22,7 @@ import { CanopyBatch } from './canopy.js';
 import { RoofPlants, PLANT } from './roofplants.js'; // (veg r1) leaf-card shrubs / grasses / perennials
 import { GY } from './ground.js';
 import { batchTiles } from './tilebatch.js'; // (perf)
+import { GrowBuf } from './growbuf.js';
 import { loadImageRetry } from './textures.js'; // retrying loader (ERR_INSUFFICIENT_RESOURCES must not abort the city)
 
 const TILE = 256;
@@ -76,9 +77,14 @@ function createRoofMaterial(tc, tn, noise) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uni);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aM; attribute vec4 aE; varying vec2 vRUv; flat varying vec4 vM; flat varying vec4 vE; varying vec3 vRWP; varying vec3 vRWN;`)
+      attribute vec4 aE; varying vec2 vRUv; flat varying vec4 vM; flat varying vec4 vE; varying vec3 vRWP; varying vec3 vRWN;
+      const float CELL_M[${CELL_M.length}] = float[${CELL_M.length}](${CELL_M.map(v => v.toFixed(2)).join(', ')});`)
+      .replace('#include <color_vertex>', `#include <color_vertex>
+      vColor = vec4(color.rgb * ${COL_MAX.toFixed(1)}, 1.0); // see RB`)
       .replace('#include <fog_vertex>', `#include <fog_vertex>
-      vRUv = uv; vM = aM; vE = aE; vRWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vRWN = normalize(mat3(modelMatrix) * objectNormal);`);
+      float pk = floor(color.a * 65535.0 + 0.5), pc = floor(pk / 512.0), pr = pk - pc * 512.0, pw = step(256.0, pr);
+      vM = vec4(pc - 1.0, 1.0 / CELL_M[int(max(pc - 1.0, 0.0) + 0.5)], (pr - pw * 256.0) / 100.0, pw);
+      vRUv = uv; vE = aE; vRWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vRWN = normalize(mat3(modelMatrix) * objectNormal);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform highp sampler2DArray tRoofC; uniform highp sampler2DArray tRoofN; uniform sampler2D tNoiseR;
       varying vec2 vRUv; flat varying vec4 vM; flat varying vec4 vE; varying vec3 vRWP; varying vec3 vRWN;
@@ -190,7 +196,7 @@ function createRoofMaterial(tc, tn, noise) {
         vec3 nw = normalize(Tw * rN.x + Bw * rN.y + Nw * rN.z);
         if (rN.z < 0.9999) normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz); }`);
   };
-  mat.customProgramCacheKey = () => 'city-rooftops-v8';
+  mat.customProgramCacheKey = () => 'city-rooftops-v9';
   return mat;
 }
 
@@ -209,11 +215,17 @@ class FBuf {
   }
   out(T = this.T) { return T === this.T ? this.a.slice(0, this.length) : T.from(this.a.subarray(0, this.length)); }
 }
+// (GalStrike perf) 52 bytes a vertex instead of 76 (~15 M vertices): normals and colours as normalised 16-bit integers
+// (colour / COL_MAX: tints go above 1), and M packed into colour.a = cell + 1 (5 bits), water (1 bit), edge width in cm
+// (8 bits). M's texture scale is not stored: it is always 1 / CELL_M[cell]. uv and E stay floats (the shader hashes them).
+const COL_MAX = 4;
+const n16 = (v) => Math.round((v < -1 ? -1 : v > 1 ? 1 : v) * 32767), c16 = (v) => Math.round((v < 0 ? 0 : v > COL_MAX ? COL_MAX : v) / COL_MAX * 65535);
 class RB {
-  constructor() { this.p = new FBuf(); this.n = new FBuf(); this.uv = new FBuf(); this.c = new FBuf(); this.m = new FBuf(); this.e = new FBuf(); this.i = new FBuf(Uint32Array); this.v = 0; }
+  constructor() { this.p = new GrowBuf(); this.n = new GrowBuf(Int16Array); this.uv = new GrowBuf(); this.c = new GrowBuf(Uint16Array); this.e = new GrowBuf(); this.i = new GrowBuf(Uint32Array); this.v = 0; }
   _v(x, y, z, nx, ny, nz, u, v, col, M, E) {
-    this.p.push(x, y, z); this.n.push(nx, ny, nz); this.uv.push(u, v); this.c.push(col[0], col[1], col[2]);
-    this.m.push(M[0], M[1], M[2], M[3]); this.e.push(E[0], E[1], E[2], E[3]); return this.v++;
+    this.p.push(x, y, z); this.n.push(n16(nx), n16(ny), n16(nz), 0); this.uv.push(u, v);
+    this.c.push(c16(col[0]), c16(col[1]), c16(col[2]), (M[0] + 1) * 512 + (M[3] > 0.5 ? 256 : 0) + Math.min(255, Math.round(M[2] * 100)));
+    this.e.push(E[0], E[1], E[2], E[3]); return this.v++;
   }
   // roof skin: rect at y, uv = (x, -z) + offset (metres), rot swaps the texture axes; edge dirt within `ew` m of the rect
   skin(x0, z0, x1, z1, y, cell, col, ou, ov, rot, ew = 1.2) {
@@ -337,13 +349,14 @@ class RB {
   build() {
     if (!this.v) return null;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(this.p.out(), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(this.n.out(), 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(this.uv.out(), 2));
-    g.setAttribute('color', new THREE.BufferAttribute(this.c.out(), 3));
-    g.setAttribute('aM', new THREE.BufferAttribute(this.m.out(), 4));
-    g.setAttribute('aE', new THREE.BufferAttribute(this.e.out(), 4));
-    g.setIndex(new THREE.BufferAttribute(this.i.out(this.v > 65535 ? Uint32Array : Uint16Array), 1));
+    // each growing store is dropped as soon as its final copy exists (peak memory)
+    const take = (k) => { const a = this[k].takeAll(); this[k] = null; return a; };
+    g.setAttribute('position', new THREE.BufferAttribute(take('p'), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(take('n'), 4, true));
+    g.setAttribute('uv', new THREE.BufferAttribute(take('uv'), 2));
+    g.setAttribute('color', new THREE.BufferAttribute(take('c'), 4, true));
+    g.setAttribute('aE', new THREE.BufferAttribute(take('e'), 4));
+    const ix = take('i'); g.setIndex(new THREE.BufferAttribute(this.v > 65535 ? ix : Uint16Array.from(ix), 1));
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }
@@ -2214,6 +2227,7 @@ export async function buildRooftops({ scene, gen, facadeMat, T, renderer, extraR
   // ---- rear yards (block interiors): ground cover, fences, sheds, trees
   yards(gen, occ, S, tileOf, crowns, st);
 
+  occ.h.clear(); // (GalStrike perf) only needed while placing
   // ---- meshes: one per tile, shown with the full-detail facade tiles (same nearest-point distance + hysteresis)
   // (perf) roof AO / streak decals grouped into 2x2 super-tiles (tilebatch.js): one draw per super-tile while all its
   // tiles are in range. Same per-tile visibility ranges. Roof skins stay one mesh per tile (big geometry: peak memory).
