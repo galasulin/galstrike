@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import events, { on, emit } from './events.js';
 import { createSave } from './save.js';
+import { takeResume } from '../../render/contextloss.js';
 import { createProgression, SKILLS } from './progression.js';
 import { buildWorldData } from './worlddata.js';
 import { createMarkers } from './markers.js';
@@ -304,6 +305,8 @@ export function initSystems(ctx) {
     if (!(m === 'ground' || m === 'perch') || (a && a.grounded === false && m !== 'perch')) return;
     const p = ctx.player.position; save.state.player = [+p.x.toFixed(1), +(p.y + 0.5).toFixed(1), +p.z.toFixed(1), +(ctx.player.heading ?? 0).toFixed(2)]; save.markDirty(2000); };
   addEventListener('beforeunload', () => { if (flow.isPlaying) savePos(); save.flush(); });
+  sys.saveNow = () => { if (flow.mode === 'play' || flow.mode === 'menu') savePos(); save.flush(); };
+  let resumeRun = takeResume(); // (GalStrike perf) the page reloaded because the GPU was lost during a mission
 
   // first-run onboarding
   if (!save.state.towers.length && save.state.xp === 0 && save.state.level === 1) {
@@ -329,6 +332,7 @@ export function initSystems(ctx) {
       time += dt;
       const playing = flow.isPlaying;
       const p = ctx.player.position;
+      if (playing && resumeRun) { const r = resumeRun; resumeRun = null; if (!sys.missions.active && sys.missions.resume(r.mission)) ui.toast({ title: i18nT('gpu.back'), text: i18nT('gpu.backText'), icon: 'waypoint', ms: 5000 }); }
       sys.suits.update(dt);
       // FOV setting: the chase camera rewrites camera.fov every frame; add the user's offset on top while playing
       const fo = save.state.settings.fovOffset || 0;

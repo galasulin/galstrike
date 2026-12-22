@@ -17,6 +17,7 @@ import { createInput } from './player/input.js';
 import { createHud } from './ui/hud.js';
 import { SHOTS } from './shots.js';
 import { releaseAfterUpload } from './render/freegeo.js'; // (GalStrike perf)
+import { watchContextLoss } from './render/contextloss.js';
 import { createWarmup } from './render/warmup.js'; // (perf r3)
 import { REFL_LAYER } from './world/water.js';
 import { BIG_CASTER_LAYER } from './render/csm.js';
@@ -63,6 +64,7 @@ if (renderer.capabilities.reversedDepthBuffer && !params.has('nozfix')) {
   };
 }
 document.body.appendChild(renderer.domElement);
+watchContextLoss(renderer.domElement, () => window.__ctx);
 
 const scene = new THREE.Scene();
 // far plane 150 km (foundation agent): the harbour, far shores and distant hinterland run out to the (fogged) true
