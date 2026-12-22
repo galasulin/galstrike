@@ -71,20 +71,21 @@ function arrayTex(im, srgbSpace, aniso) {
   return t;
 }
 
-function createRoofMaterial(tc, tn, noise) {
+function createRoofMaterial(tc, tn, noise, uE) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
-  const uni = { tRoofC: { value: tc }, tRoofN: { value: tn }, tNoiseR: { value: noise } };
+  const uni = { tRoofC: { value: tc }, tRoofN: { value: tn }, tNoiseR: { value: noise }, tRoofE: uE };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uni);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aE; varying vec2 vRUv; flat varying vec4 vM; flat varying vec4 vE; varying vec3 vRWP; varying vec3 vRWN;
+      attribute vec2 aE; uniform highp sampler2D tRoofE; varying vec2 vRUv; flat varying vec4 vM; flat varying vec4 vE; varying vec3 vRWP; varying vec3 vRWN;
       const float CELL_M[${CELL_M.length}] = float[${CELL_M.length}](${CELL_M.map(v => v.toFixed(2)).join(', ')});`)
       .replace('#include <color_vertex>', `#include <color_vertex>
       vColor = vec4(color.rgb * ${COL_MAX.toFixed(1)}, 1.0); // see RB`)
       .replace('#include <fog_vertex>', `#include <fog_vertex>
       float pk = floor(color.a * 65535.0 + 0.5), pc = floor(pk / 512.0), pr = pk - pc * 512.0, pw = step(256.0, pr);
       vM = vec4(pc - 1.0, 1.0 / CELL_M[int(max(pc - 1.0, 0.0) + 0.5)], (pr - pw * 256.0) / 100.0, pw);
-      vRUv = uv; vE = aE; vRWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vRWN = normalize(mat3(modelMatrix) * objectNormal);`);
+      int ei = int(aE.x + aE.y * 65536.0 + 0.5);
+      vRUv = uv; vE = texelFetch(tRoofE, ivec2(ei % ${E_W}, ei / ${E_W}), 0); vRWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vRWN = normalize(mat3(modelMatrix) * objectNormal);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform highp sampler2DArray tRoofC; uniform highp sampler2DArray tRoofN; uniform sampler2D tNoiseR;
       varying vec2 vRUv; flat varying vec4 vM; flat varying vec4 vE; varying vec3 vRWP; varying vec3 vRWN;
@@ -196,7 +197,7 @@ function createRoofMaterial(tc, tn, noise) {
         vec3 nw = normalize(Tw * rN.x + Bw * rN.y + Nw * rN.z);
         if (rN.z < 0.9999) normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz); }`);
   };
-  mat.customProgramCacheKey = () => 'city-rooftops-v9';
+  mat.customProgramCacheKey = () => 'city-rooftops-v10';
   return mat;
 }
 
@@ -215,17 +216,36 @@ class FBuf {
   }
   out(T = this.T) { return T === this.T ? this.a.slice(0, this.length) : T.from(this.a.subarray(0, this.length)); }
 }
-// (GalStrike perf) 52 bytes a vertex instead of 76 (~15 M vertices): normals and colours as normalised 16-bit integers
+// (GalStrike perf) E is the same for every vertex of a face, and mostly for a whole object: each distinct value is stored once,
+// at full precision, in a float texture, and a vertex keeps only its number (4 bytes instead of 16).
+const E_W = 1024;
+class ETable {
+  constructor() { this.b = new GrowBuf(); this.n = 0; this.one = new Map(); this.all = new Map(); this.last = null; this.id = 0; }
+  of(E) {
+    if (E === this.last) return this.id;
+    const flat = !E[1] && !E[2] && !E[3], m = flat ? this.one : this.all, k = flat ? Math.fround(E[0]) : E.map(Math.fround).join();
+    let id = m.get(k);
+    if (id === undefined) { id = this.n++; this.b.push(E[0], E[1], E[2], E[3]); m.set(k, id); }
+    this.last = E; return this.id = id;
+  }
+  texture() {
+    const d = new Float32Array(E_W * Math.max(1, Math.ceil(this.n / E_W)) * 4); d.set(this.b.a.subarray(0, this.b.length));
+    this.b = this.one = this.all = this.last = null;
+    const t = new THREE.DataTexture(d, E_W, d.length / 4 / E_W, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; // nearest, no mipmaps
+    return t;
+  }
+}
+// (GalStrike perf) 40 bytes a vertex instead of 76 (~15 M vertices): normals and colours as normalised 16-bit integers
 // (colour / COL_MAX: tints go above 1), and M packed into colour.a = cell + 1 (5 bits), water (1 bit), edge width in cm
-// (8 bits). M's texture scale is not stored: it is always 1 / CELL_M[cell]. uv and E stay floats (the shader hashes them).
+// (8 bits). M's texture scale is not stored: it is always 1 / CELL_M[cell]. uv stays float (the shader hashes it).
 const COL_MAX = 4;
 const n16 = (v) => Math.round((v < -1 ? -1 : v > 1 ? 1 : v) * 32767), c16 = (v) => Math.round((v < 0 ? 0 : v > COL_MAX ? COL_MAX : v) / COL_MAX * 65535);
 class RB {
-  constructor() { this.p = new GrowBuf(); this.n = new GrowBuf(Int16Array); this.uv = new GrowBuf(); this.c = new GrowBuf(Uint16Array); this.e = new GrowBuf(); this.i = new GrowBuf(Uint32Array); this.v = 0; }
+  constructor(et) { this.et = et; this.p = new GrowBuf(); this.n = new GrowBuf(Int16Array); this.uv = new GrowBuf(); this.c = new GrowBuf(Uint16Array); this.e = new GrowBuf(Uint16Array); this.i = new GrowBuf(Uint32Array); this.v = 0; }
   _v(x, y, z, nx, ny, nz, u, v, col, M, E) {
     this.p.push(x, y, z); this.n.push(n16(nx), n16(ny), n16(nz), 0); this.uv.push(u, v);
     this.c.push(c16(col[0]), c16(col[1]), c16(col[2]), (M[0] + 1) * 512 + (M[3] > 0.5 ? 256 : 0) + Math.min(255, Math.round(M[2] * 100)));
-    this.e.push(E[0], E[1], E[2], E[3]); return this.v++;
+    const id = this.et.of(E); this.e.push(id & 65535, id >>> 16); return this.v++;
   }
   // roof skin: rect at y, uv = (x, -z) + offset (metres), rot swaps the texture axes; edge dirt within `ew` m of the rect
   skin(x0, z0, x1, z1, y, cell, col, ou, ov, rot, ew = 1.2) {
@@ -355,7 +375,7 @@ class RB {
     g.setAttribute('normal', new THREE.BufferAttribute(take('n'), 4, true));
     g.setAttribute('uv', new THREE.BufferAttribute(take('uv'), 2));
     g.setAttribute('color', new THREE.BufferAttribute(take('c'), 4, true));
-    g.setAttribute('aE', new THREE.BufferAttribute(take('e'), 4));
+    g.setAttribute('aE', new THREE.BufferAttribute(take('e'), 2));
     const ix = take('i'); g.setIndex(new THREE.BufferAttribute(this.v > 65535 ? ix : Uint16Array.from(ix), 1));
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
@@ -550,7 +570,8 @@ export async function buildRooftops({ scene, gen, facadeMat, T, renderer, extraR
   void facadeMat;
   const aniso = Math.min(8, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4);
   const [imC, imN] = await Promise.all([loadImage(import.meta.env.BASE_URL + 'assets/city/tex/roof_col.webp'), loadImage(import.meta.env.BASE_URL + 'assets/city/tex/roof_nrm.webp')]);
-  const mat = createRoofMaterial(arrayTex(imC, true, aniso), arrayTex(imN, false, aniso), T.noise);
+  const eTab = new ETable(), uE = { value: null }; // the texture is made once every roof is built
+  const mat = createRoofMaterial(arrayTex(imC, true, aniso), arrayTex(imN, false, aniso), T.noise, uE);
   const aoMat = new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true,
     depthWrite: false, toneMapped: false, fog: false });
   const skMat = createStreakMaterial(T.noise); // r6: facade rain streaks under the caps
@@ -560,7 +581,7 @@ export async function buildRooftops({ scene, gen, facadeMat, T, renderer, extraR
   const tileOf = (x, z) => {
     const k = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
     let t = tiles.get(k);
-    if (!t) { t = { rb: new RB(), ao: new AOB(), sk: new StreakB(), key: k, cx: (Math.floor(x / TILE) + 0.5) * TILE, cz: (Math.floor(z / TILE) + 0.5) * TILE }; tiles.set(k, t); }
+    if (!t) { t = { rb: new RB(eTab), ao: new AOB(), sk: new StreakB(), key: k, cx: (Math.floor(x / TILE) + 0.5) * TILE, cz: (Math.floor(z / TILE) + 0.5) * TILE }; tiles.set(k, t); }
     return t;
   };
   const crowns = new CanopyBatch(4242, { squash: 0.8 }); // yard trees (lumpy blobs, shadows)
@@ -2242,6 +2263,7 @@ export async function buildRooftops({ scene, gen, facadeMat, T, renderer, extraR
     if (skG[i]) st.streakTris = (st.streakTris ?? 0) + skG[i].index.count / 3;
     meshes.push({ i, ao: !!aoG[i], sk: !!skG[i], cx: t.cx, cz: t.cz, near: true });
   }
+  st.eValues = eTab.n; uE.value = eTab.texture();
   const ctr = meshes.map(t => [t.cx, t.cz]);
   const rbB = batchTiles(rbG, mat, 'roofs', { castShadow: true, receiveShadow: true, smallCasters: true, merge: false }, ctr); // csm: keep out of the far cascades
   const aoB = batchTiles(aoG, aoMat, 'roofAO', { renderOrder: 1 }, ctr);
