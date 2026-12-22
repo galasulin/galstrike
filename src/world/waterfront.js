@@ -136,6 +136,7 @@ class CB {
     g.setAttribute('aTile', new THREE.Float32BufferAttribute(this.T, 1));
     g.setIndex(this.v > 65535 ? new THREE.Uint32BufferAttribute(this.I, 1) : new THREE.Uint16BufferAttribute(this.I, 1));
     g.computeBoundingSphere(); g.computeBoundingBox();
+    this.P = this.N = this.U = this.C = this.T = this.I = null; // (GalStrike perf) built once: free the lists (closures keep the builder alive)
     return g;
   }
 }

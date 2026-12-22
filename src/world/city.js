@@ -189,7 +189,7 @@ export async function buildCity({ scene, renderer }) {
   } });
   const tFit2 = performance.now();
   trees.addSolids?.(gen.solids); // (veg r1) trunk collision (after the refit: it culls solids inside prop footprints)
-  const grid = new CollisionGrid(gen.solids, 24);
+  const grid = new CollisionGrid(gen.solids, 24); gen.solids.release(); // (GalStrike perf) the grid has its own typed copy
   const zips = gen.zips.finalize(grid);
   const { groundHeight, raycast, surfaceAt } = makeQueries(grid, terrainHeight);
   const geoDebug = createGeoDebug(root, grid, zips, collisionDebugLines);
