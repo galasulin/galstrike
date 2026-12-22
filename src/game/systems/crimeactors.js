@@ -95,6 +95,9 @@ export function createActors(ctx) {
     for (const t of maps) if (t.image) ctx.renderer.initTexture(t);
     ctx.scene.add(samples);
   }
+  // draw the samples for a few frames behind the loading screen (main.js): the shadow pass makes its own shader variant for
+  // them, which only a real draw creates
+  function show(v) { if (samples) { samples.visible = v; if (v) samples.position.copy(ctx.player.position); } }
 
   function spawn({ pos, yaw = 0, variant = 'a', role = 'thug' }) {
     if (!gltf) return null;
@@ -175,7 +178,7 @@ export function createActors(ctx) {
   }
 
   return {
-    ready: load, prepare, spawn, get loaded() { return !!gltf; }, actors,
+    ready: load, prepare, show, spawn, get loaded() { return !!gltf; }, actors,
     update(dt) { for (const a of actors) a.update(dt); },
   };
 }
