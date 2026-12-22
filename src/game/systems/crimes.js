@@ -403,6 +403,7 @@ export function createCrimes(sys) {
     get active() { return active; },
     get enabled() { return enabled; },
     actors,
+    prepare: () => Promise.all([actors.prepare(), loadCars()]), // (GalStrike perf) called once behind the loading screen (main.js)
     enable(v = true) { enabled = v; if (v && !active) next = Math.min(next, 3); },
     spawn, finish, cancel,
     update(dt, p) {

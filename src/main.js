@@ -101,7 +101,10 @@ await boot.stage('frame');
 let framesDrawn = 0;
 const systemsReady = shotName ? Promise.resolve() : import('./game/systems/index.js').then(m => m.initSystems(ctx)).catch(e => console.error('[systems] init failed', e)) // open-world systems (C5)
   .then(() => import('./game/combat/index.js')).then(m => m.initCombat(ctx)).catch(e => console.error('[combat] init failed', e)) // combat (C5)
-  .then(() => warmup?.rescan()); // (perf r3) + the meshes the systems / combat added (trickled by warmup.step)
+  // (GalStrike perf) the street-crime actors and chase cars too, or the first crime freezes the game; never holds the
+  // loading screen for more than 6 s
+  .then(() => warmup && Promise.race([ctx.sys?.crimes?.prepare?.(), new Promise(r => setTimeout(r, 6000))])).catch(e => console.warn('[crimes] prepare failed', e))
+  .then(() => { pipeline.prepareMaterials?.(); warmup?.rescan(); }); // (perf r3) + the meshes the systems / combat added (trickled by warmup.step)
 // the loading screen goes once the game systems (HUD, save position) are in and a few frames have been drawn
 systemsReady.then(async () => { boot.sub(0.8); while (framesDrawn < 4) await new Promise(r => requestAnimationFrame(r)); boot.done(); keepOffline(); });
 ctx.timeScale = 1; // global game-time scale (combat hit-stop / slow-mo); ctx.realDt = unscaled frame time

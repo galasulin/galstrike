@@ -22,7 +22,7 @@ export function createActors(ctx) {
   let gltf = null, loading = null, clips = new Map();
   const rootTracks = new Map(); // clip -> hips position track (original, for root motion)
   const twins = new WeakMap();   // clip -> a clone (a second mixer action for back-to-back replays)
-  const tex = {};
+  const tex = {}, texReady = {};
   const actors = new Set();
   let seq = 0;
 
@@ -72,8 +72,28 @@ export function createActors(ctx) {
   const _rmp = { x: 0, z: 0 };
   function variantMap(v) {
     if (!VARIANT_TEX[v]) return null;
-    if (!tex[v]) { tex[v] = new THREE.TextureLoader().load(VARIANT_TEX[v]); tex[v].colorSpace = THREE.SRGBColorSpace; tex[v].flipY = false; tex[v].anisotropy = 4; }
+    if (!tex[v]) { texReady[v] = new Promise(r => { tex[v] = new THREE.TextureLoader().load(VARIANT_TEX[v], r, undefined, r); }); tex[v].colorSpace = THREE.SRGBColorSpace; tex[v].flipY = false; tex[v].anisotropy = 4; }
     return tex[v];
+  }
+
+  // (GalStrike perf) The first crime (28 s into play) used to freeze the game for ~1 s: its actors' shaders were linked and
+  // their textures uploaded in the frame they appeared. Everything they need is made ready behind the loading screen: one
+  // hidden sample per variant stays in the scene, so render/warmup.js links its programs and they are never released.
+  let samples = null;
+  async function prepare() {
+    if (samples || !await load()) return;
+    samples = new THREE.Group(); samples.name = 'crime-samples'; samples.visible = false;
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse(o => { if (o.isSkinnedMesh) o.computeBoundingSphere(); }); // copied by every clone (walks all the vertices)
+    const maps = new Set();
+    for (const v of ['a', ...Object.keys(VARIANT_TEX)]) {
+      const m = variantMap(v); if (m) await texReady[v];
+      const root = skeletonClone(gltf.scene);
+      root.traverse(o => { if (!o.isMesh) return; o.material = o.material.clone(); if (m) o.material.map = m; for (const t of Object.values(o.material)) if (t?.isTexture) maps.add(t); });
+      samples.add(root);
+    }
+    for (const t of maps) if (t.image) ctx.renderer.initTexture(t);
+    ctx.scene.add(samples);
   }
 
   function spawn({ pos, yaw = 0, variant = 'a', role = 'thug' }) {
@@ -155,7 +175,7 @@ export function createActors(ctx) {
   }
 
   return {
-    ready: load, spawn, get loaded() { return !!gltf; }, actors,
+    ready: load, prepare, spawn, get loaded() { return !!gltf; }, actors,
     update(dt) { for (const a of actors) a.update(dt); },
   };
 }
