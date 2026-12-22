@@ -97,6 +97,7 @@ export function arrayFromImages(images, size, { srgb, aniso }) {
   t.magFilter = THREE.LinearFilter;
   t.anisotropy = aniso;
   t.needsUpdate = true;
+  t.onUpdate = () => { t.onUpdate = null; t.image.data = null; }; // (GalStrike perf) the GPU has it: drop the JS copy (~110 MB for the facade arrays)
   return t;
 }
 
