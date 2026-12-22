@@ -85,6 +85,7 @@ class SB {
     g.setAttribute('aLoc', new THREE.Float32BufferAttribute(this.l, 2));
     g.setIndex(this.v > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
     g.computeBoundingSphere(); g.computeBoundingBox();
+    this.p = this.n = this.uv = this.c = this.s = this.l = this.i = null; // (GalStrike perf) built once: free the lists (closures keep the builder alive)
     return g;
   }
 }
@@ -809,6 +810,7 @@ export function buildSignage({ scene, gen }) {
   const artTex = loadTex(TEX + 'city_signart.webp'); // (r3)
   const opMat = signMaterial(adsTex, signTex, noise, false, artTex), ghMat = null; // (ghost signs now dithered inside the opaque mesh)
   const list = [];
+  occ.clear(); // (GalStrike perf) only needed while placing
   for (const c of cells.values()) {
     const go = c.op.build(), gg = c.gh.build();
     const e = { x0: c.x0, z0: c.z0, op: null, gh: null };

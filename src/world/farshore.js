@@ -1091,6 +1091,7 @@ export function buildFarShore({ scene, facadeMat, solids = null }) {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(M.N, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(M.C, 3));
     g.setIndex(new THREE.Uint32BufferAttribute(M.I, 1));
+    M.P = M.N = M.C = M.I = null; // (GalStrike perf) built once: free the lists
     g.computeBoundingSphere();
     const mm = new THREE.Mesh(g, createMassMaterial()); mm.name = 'farCityMass'; mm.castShadow = true; mm.receiveShadow = true; mm.layers.enable(REFL_LAYER); group.add(mm);
   }

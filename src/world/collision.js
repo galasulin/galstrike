@@ -47,6 +47,8 @@ export class Solids {
     return this._add(RAMP, x0, y0, z0, x1, Math.max(yA, yB), z1, [axis, yA, yB, thk, 0, 0], kind, flags);
   }
   get count() { return this.t.length; }
+  // (GalStrike perf) drop the build-time lists (plain arrays of doubles) once CollisionGrid has copied them
+  release() { this.t = []; this.b = []; this.p = []; this.f = []; this.k = []; }
   remove(i) { this.f[i] |= DEAD; }
   // field: {nx, nz, cell, h: Float32Array(nx*nz) column tops above the base (-Infinity = empty), lo: column bottoms
   // above the base, hMax, loMin}; returns field id

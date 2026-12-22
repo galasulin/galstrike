@@ -112,6 +112,7 @@ class Acc {
     if (ex) g.setAttribute('aEx', new THREE.Float32BufferAttribute(this.E, 3));
     g.setIndex(this.n > 65535 ? new THREE.Uint32BufferAttribute(this.I, 1) : new THREE.Uint16BufferAttribute(this.I, 1));
     g.computeBoundingSphere();
+    this.P = this.N = this.U = this.C = this.E = this.I = null; // (GalStrike perf) built once: free the lists
     return g;
   }
 }

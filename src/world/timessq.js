@@ -179,6 +179,7 @@ class QB {
     if (this.tan) { g.setAttribute('aTan', new THREE.Float32BufferAttribute(this.tan, 3)); g.setAttribute('aRoom', new THREE.Float32BufferAttribute(this.rm, 4)); }
     g.setIndex(this.v > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
     g.computeBoundingSphere();
+    this.p = this.n = this.uv = this.c = this.i = this.tan = this.rm = null; // (GalStrike perf) built once: free the lists (closures keep the builder alive)
     return g;
   }
 }
