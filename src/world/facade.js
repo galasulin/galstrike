@@ -9,28 +9,12 @@
 import { nightK, dnTime } from '../render/daynight.js'; // (daynight)
 import { glassMirrorShared, GLSL_GLASS_MIRROR_DECL } from '../render/glassmirror.js'; // (render r-refl) player / web / near peds in the glass
 import * as THREE from 'three';
+import { GrowBuf } from './growbuf.js';
 import { cityLights } from '../render/citylights.js'; // (night) shop fronts light the sidewalk
 
 export const STYLE = { BLANK: 0, PUNCHED: 1, CURTAIN: 2, RIBBON: 3, DECO: 4, PARTY: 5, ARCH: 6 }; // ARCH: Chrysler-like crown tier (skyline)
 export const LAYER = { RED: 0, BROWN: 1, BUFF: 2, LIME: 3, CONCRETE: 4, METAL: 5, GRANITE: 6, WHITE: 7, ROOF: 8, ROOF_GRAVEL: 9, ROOF_MEMBRANE: 10, ROOF_PAVERS: 11, ROOF_GREEN: 12, TERRA: 13, STUCCO: 14, RED2: 15 }; // (textures r2) 13-15: terracotta, stucco, 2nd red brick (hao layer 16 = grime/leak decal sheet)
 
-// (skyline r5) growable typed-array store: the city's facade builders hold ~2 M vertices x 27 attributes while the city
-// is generated; plain JS number arrays cost 2-3x the memory (8-byte doubles + growth slack) and pushed the page's heap
-// past Chromium's limit (renderer OOM crashes). Same push() API as an Array.
-class GrowBuf {
-  constructor(T = Float32Array, n = 2048) { this.T = T; this.a = new T(n); this.length = 0; }
-  // (GalStrike perf) fixed-arity fast path up to 6 values (no rest-array per call); same contents as before
-  push(a, b, c, d, e, f) {
-    const n = arguments.length;
-    if (n > 6) { for (let i = 0; i < n; i++) this.push(arguments[i]); return; }
-    const L = this.length + n;
-    if (L > this.a.length) { const B = new this.T(Math.max(this.a.length * 2, L)); B.set(this.a.subarray(0, this.length)); this.a = B; }
-    const A = this.a, o = this.length;
-    if (n > 0) A[o] = a; if (n > 1) A[o + 1] = b; if (n > 2) A[o + 2] = c; if (n > 3) A[o + 3] = d; if (n > 4) A[o + 4] = e; if (n > 5) A[o + 5] = f;
-    this.length = L;
-  }
-  take() { return this.a.slice(0, this.length); }
-}
 // (night) every storefront frontage (facade shader 'storefront zone') is a real warm rect light facing the street
 // (citylights.js), so lit shops light the sidewalk, people and parked cars. One rect per frontage spanning its open
 // (unshuttered, not closed-for-the-night) bays, radiance x their share; same per-bay hash as the shader (fh1 in float32).

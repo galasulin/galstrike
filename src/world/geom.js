@@ -1,5 +1,6 @@
 // OWNER: city agent. Small immediate-mode mesh builder (positions/normals/colors/uv + optional per-vertex "part").
 import * as THREE from 'three';
+import { GrowBuf } from './growbuf.js';
 
 const _m = new THREE.Matrix4();
 const _v = new THREE.Vector3();
@@ -15,7 +16,7 @@ function nmFor(m) {
 }
 
 export class MB {
-  constructor() { this.p = []; this.n = []; this.c = []; this.uv = []; this.part = []; this.i = []; this.v = 0; this.color = [1, 1, 1]; this.curPart = 0; this.xf = null; }
+  constructor() { const F = () => new GrowBuf(Float32Array, 256); this.p = F(); this.n = F(); this.c = F(); this.uv = F(); this.part = F(); this.i = new GrowBuf(Uint32Array, 256); this.v = 0; this.color = [1, 1, 1]; this.curPart = 0; this.xf = null; }
   setColor(c) { this.color = Array.isArray(c) ? c : [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map(s => Math.pow(s, 2.2)); return this; }
   setPart(k) { this.curPart = k; return this; }
   setXf(m) { this.xf = m; return this; }
@@ -81,19 +82,47 @@ export class MB {
   with(m, fn) { const prev = this.xf; this.xf = prev ? prev.clone().multiply(m) : m; fn(this); this.xf = prev; return this; }
   merge(other) {
     const off = this.v;
-    this.p.push(...other.p); this.n.push(...other.n); this.c.push(...other.c); this.uv.push(...other.uv); this.part.push(...other.part);
-    for (const k of other.i) this.i.push(k + off);
+    for (const k of ['p', 'n', 'c', 'uv', 'part']) this[k].append(other[k]);
+    for (let k = 0; k < other.i.length; k++) this.i.push(other.i.a[k] + off);
     this.v += other.v;
     return this;
   }
   build({ part = false } = {}) {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    if (part) g.setAttribute('aPart', new THREE.Float32BufferAttribute(this.part, 1));
-    g.setIndex(this.v > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
+    g.setAttribute('position', new THREE.BufferAttribute(this.p.take(), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.n.take(), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(this.c.take(), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(this.uv.take(), 2));
+    if (part) g.setAttribute('aPart', new THREE.BufferAttribute(this.part.take(), 1));
+    const ix = this.i.take(); g.setIndex(new THREE.BufferAttribute(this.v > 65535 ? ix : Uint16Array.from(ix), 1));
+    g.computeBoundingSphere(); g.computeBoundingBox();
+    return g;
+  }
+}
+
+// (GalStrike perf) MB for the wall / roof details of the city tiles (buildings.js createDetailMaterial): ~18 M vertices, the
+// largest block of memory in the game. 28 bytes a vertex instead of 48, packed as they are added: normals and linear
+// colours as normalised 16-bit integers; colour.a = part id (4 bits) + u (12 bits; the shader reads u for the timber staves).
+const s16 = (v) => Math.round((v < -1 ? -1 : v > 1 ? 1 : v) * 32767), u16 = (v) => Math.round((v < 0 ? 0 : v > 1 ? 1 : v) * 65535);
+export class DetailMB extends MB {
+  constructor() { super(); this.c = new GrowBuf(Uint16Array, 256); this.n = new GrowBuf(Int16Array, 256); this.uv = this.part = null; }
+  vert(x, y, z, nx, ny, nz, u = 0) {
+    if (this.xf) {
+      _v.set(x, y, z).applyMatrix4(this.xf); x = _v.x; y = _v.y; z = _v.z;
+      nmFor(this.xf); _n.set(nx, ny, nz).applyMatrix3(_nm).normalize(); nx = _n.x; ny = _n.y; nz = _n.z;
+    }
+    const col = this.color;
+    this.p.push(x, y, z); this.n.push(s16(nx), s16(ny), s16(nz), 0);
+    this.c.push(u16(col[0]), u16(col[1]), u16(col[2]), this.curPart * 4096 + Math.round((u < 0 ? 0 : u > 1 ? 1 : u) * 4095));
+    return this.v++;
+  }
+  merge() { throw new Error('DetailMB: merge is not supported'); }
+  build() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.p.takeAll(), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.n.takeAll(), 4, true));
+    g.setAttribute('color', new THREE.BufferAttribute(this.c.takeAll(), 4, true));
+    const ix = this.i.takeAll(); g.setIndex(new THREE.BufferAttribute(this.v > 65535 ? ix : Uint16Array.from(ix), 1));
     g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }
