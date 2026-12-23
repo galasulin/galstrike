@@ -105,7 +105,9 @@ const systemsReady = shotName ? Promise.resolve() : import('./game/systems/index
   // loading screen for more than 6 s
   .then(() => warmup && Promise.race([ctx.sys?.crimes?.prepare?.(), new Promise(r => setTimeout(r, 6000))])).catch(e => console.warn('[crimes] prepare failed', e))
   .then(async () => { pipeline.prepareMaterials?.(); if (!warmup) return; warmup.rescan(); warmup.flush(); await warmup.settle(null, 4000); // linked before they are drawn
-    const A = ctx.sys?.crimes?.actors, n = framesDrawn; A?.show(true); while (framesDrawn < n + 3) await new Promise(r => requestAnimationFrame(r)); A?.show(false); }) // (perf r3) + the meshes the systems / combat added (trickled by warmup.step)
+    const A = ctx.sys?.crimes?.actors, n = framesDrawn; A?.show(true); while (framesDrawn < n + 3) await new Promise(r => requestAnimationFrame(r)); A?.show(false); })
+  // a failure here must not keep the loading screen up: the first crime only gets its hitch back
+  .catch(e => { console.warn('[crimes] warm-up draw failed', e); ctx.sys?.crimes?.actors?.show?.(false); }); // (perf r3) + the meshes the systems / combat added (trickled by warmup.step)
 // the loading screen goes once the game systems (HUD, save position) are in and a few frames have been drawn
 systemsReady.then(async () => { boot.sub(0.8); while (framesDrawn < 4) await new Promise(r => requestAnimationFrame(r)); boot.done(); keepOffline(); });
 ctx.timeScale = 1; // global game-time scale (combat hit-stop / slow-mo); ctx.realDt = unscaled frame time
