@@ -9,6 +9,7 @@
 //  ui/hud.js           createHud({player, world}) -> {update(dt), setVisible(b)}
 //  shots.js            SHOTS[name] = {time?, apply(ctx)}  deterministic poses for screenshot/critique
 import * as THREE from 'three';
+import { startPrefetch, prefetchedPaths } from './world/prefetch.js'; // (load)
 import { createPipeline } from './render/pipeline.js';
 import { createLighting } from './render/lighting.js';
 import { buildCity } from './world/city.js';
@@ -25,6 +26,7 @@ import { isLite, dprCap, LITE_TEX } from './render/quality.js'; // (GalStrike) L
 
 const params = new URLSearchParams(location.search);
 const shotName = params.get('shot');
+startPrefetch(); // (load) the big downloads run in a worker while the city is built
 // (GalStrike) offline asset cache (dist/sw.js, see src/sw.template.js): returning visitors load every texture / model /
 // sound from disk. Production builds only; ?nosw removes it (and its cache) for this site.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
@@ -39,7 +41,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 function keepOffline() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator) || params.has('nosw')) return;
   const files = performance.getEntriesByType('resource').map(r => new URL(r.name)).filter(u => u.origin === location.origin).map(u => u.pathname);
-  navigator.serviceWorker.ready.then(r => r.active?.postMessage({ keep: [...new Set(files)] })).catch(() => {});
+  navigator.serviceWorker.ready.then(r => r.active?.postMessage({ keep: [...new Set([...files, ...prefetchedPaths()])] })).catch(() => {});
 }
 // loading screen (index.html): stage labels + progress; it fades out once the first frames and the game systems are up
 const boot = window.__boot || { stage: async () => {}, sub() {}, done() {} };
@@ -93,7 +95,7 @@ window.__ctx = ctx;
 // post passes) before the first frame: they link in parallel on the driver's threads during the loading frame instead
 // of one by one later, each freezing the game for 0.2-6 s the first time its material came into view
 // (render/warmup.js). ?nowarm = old behaviour (A/B)
-const warmup = !shotName && !params.has('nowarm') ? createWarmup(renderer, scene, camera, { mirrorLayers: [REFL_LAYER, BIG_CASTER_LAYER] }) : null;
+const warmup = (!shotName || params.has('warm')) && !params.has('nowarm') ? createWarmup(renderer, scene, camera, { mirrorLayers: [REFL_LAYER, BIG_CASTER_LAYER] }) : null;
 // first the state the first frame would set that is part of the program keys: the sky IBL (scene.environment, from the
 // first lighting update) and the pipeline's NO_SSR material defines
 if (warmup) { lighting.update(camera); pipeline.prepareMaterials?.(); warmup.rescan(); warmup.flush(); await warmup.settle(k => boot.sub(k)); }

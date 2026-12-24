@@ -241,11 +241,29 @@ class ETable {
 const COL_MAX = 4;
 const n16 = (v) => Math.round((v < -1 ? -1 : v > 1 ? 1 : v) * 32767), c16 = (v) => Math.round((v < 0 ? 0 : v > COL_MAX ? COL_MAX : v) / COL_MAX * 65535);
 class RB {
-  constructor(et) { this.et = et; this.p = new GrowBuf(); this.n = new GrowBuf(Int16Array); this.uv = new GrowBuf(); this.c = new GrowBuf(Uint16Array); this.e = new GrowBuf(Uint16Array); this.i = new GrowBuf(Uint32Array); this.v = 0; }
+  constructor(et) { this.et = et; const V = 4096; /* (load) starts big: fewer copies while it grows */ this.p = new GrowBuf(Float32Array, V * 3); this.n = new GrowBuf(Int16Array, V * 4); this.uv = new GrowBuf(Float32Array, V * 2); this.c = new GrowBuf(Uint16Array, V * 4); this.e = new GrowBuf(Uint16Array, V * 2); this.i = new GrowBuf(Uint32Array, V * 2); this.v = 0; }
+  // (load) writes straight into the stores: one size check per vertex and store, no argument lists
   _v(x, y, z, nx, ny, nz, u, v, col, M, E) {
-    this.p.push(x, y, z); this.n.push(n16(nx), n16(ny), n16(nz), 0); this.uv.push(u, v);
-    this.c.push(c16(col[0]), c16(col[1]), c16(col[2]), (M[0] + 1) * 512 + (M[3] > 0.5 ? 256 : 0) + Math.min(255, Math.round(M[2] * 100)));
-    const id = this.et.of(E); this.e.push(id & 65535, id >>> 16); return this.v++;
+    let o = this.p.room(3), a = this.p.a; a[o] = x; a[o + 1] = y; a[o + 2] = z;
+    o = this.n.room(4); a = this.n.a; a[o] = n16(nx); a[o + 1] = n16(ny); a[o + 2] = n16(nz); a[o + 3] = 0;
+    o = this.uv.room(2); a = this.uv.a; a[o] = u; a[o + 1] = v;
+    o = this.c.room(4); a = this.c.a; a[o] = c16(col[0]); a[o + 1] = c16(col[1]); a[o + 2] = c16(col[2]); a[o + 3] = (M[0] + 1) * 512 + (M[3] > 0.5 ? 256 : 0) + Math.min(255, Math.round(M[2] * 100));
+    const id = this.et.of(E); o = this.e.room(2); a = this.e.a; a[o] = id & 65535; a[o + 1] = id >>> 16; return this.v++;
+  }
+  // one flat face: 4 corners (x, y, z, u, v) with the same normal, colour, M and E
+  _q(nx, ny, nz, col, M, E, x0, y0, z0, u0, v0, x1, y1, z1, u1, v1, x2, y2, z2, u2, v2, x3, y3, z3, u3, v3) {
+    let o = this.p.room(12), a = this.p.a;
+    a[o] = x0; a[o + 1] = y0; a[o + 2] = z0; a[o + 3] = x1; a[o + 4] = y1; a[o + 5] = z1; a[o + 6] = x2; a[o + 7] = y2; a[o + 8] = z2; a[o + 9] = x3; a[o + 10] = y3; a[o + 11] = z3;
+    o = this.uv.room(8); a = this.uv.a; a[o] = u0; a[o + 1] = v0; a[o + 2] = u1; a[o + 3] = v1; a[o + 4] = u2; a[o + 5] = v2; a[o + 6] = u3; a[o + 7] = v3;
+    const n0 = n16(nx), n1 = n16(ny), n2 = n16(nz), c0 = c16(col[0]), c1 = c16(col[1]), c2 = c16(col[2]), c3 = (M[0] + 1) * 512 + (M[3] > 0.5 ? 256 : 0) + Math.min(255, Math.round(M[2] * 100));
+    const id = this.et.of(E), e0 = id & 65535, e1 = id >>> 16;
+    const on = this.n.room(16), an = this.n.a, oc = this.c.room(16), ac = this.c.a, oe = this.e.room(8), ae = this.e.a;
+    for (let k = 0; k < 4; k++) {
+      const q = k * 4; an[on + q] = n0; an[on + q + 1] = n1; an[on + q + 2] = n2; an[on + q + 3] = 0;
+      ac[oc + q] = c0; ac[oc + q + 1] = c1; ac[oc + q + 2] = c2; ac[oc + q + 3] = c3; ae[oe + k * 2] = e0; ae[oe + k * 2 + 1] = e1;
+    }
+    const b = this.v; this.v = b + 4; o = this.i.room(6); a = this.i.a;
+    a[o] = b; a[o + 1] = b + 1; a[o + 2] = b + 2; a[o + 3] = b; a[o + 4] = b + 2; a[o + 5] = b + 3;
   }
   // roof skin: rect at y, uv = (x, -z) + offset (metres), rot swaps the texture axes; edge dirt within `ew` m of the rect
   skin(x0, z0, x1, z1, y, cell, col, ou, ov, rot, ew = 1.2) {
@@ -262,20 +280,13 @@ class RB {
   box(x0, y0, z0, x1, y1, z1, cell, col, topCol = null, topCell = null, water = 0) {
     const s = 1 / CELL_M[cell >= 0 ? cell : 8];
     const M = [cell, s, 0, 0], E = [y0, 0, 0, 0];
-    const F = [
-      [[1, 0, 0], [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], (x, y, z) => [-z, y]],
-      [[-1, 0, 0], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], (x, y, z) => [z, y]],
-      [[0, 0, 1], [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], (x, y, z) => [x, y]],
-      [[0, 0, -1], [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], (x, y, z) => [-x, y]],
-    ];
-    for (const [nn, q, uvf] of F) {
-      const ids = q.map(([x, y, z]) => { const [u, v] = uvf(x, y, z); return this._v(x, y, z, nn[0], nn[1], nn[2], u, v, col, M, E); });
-      this.i.push(ids[0], ids[1], ids[2], ids[0], ids[2], ids[3]);
-    }
+    this._q(1, 0, 0, col, M, E, x1, y0, z1, -z1, y0, x1, y0, z0, -z0, y0, x1, y1, z0, -z0, y1, x1, y1, z1, -z1, y1);
+    this._q(-1, 0, 0, col, M, E, x0, y0, z0, z0, y0, x0, y0, z1, z1, y0, x0, y1, z1, z1, y1, x0, y1, z0, z0, y1);
+    this._q(0, 0, 1, col, M, E, x0, y0, z1, x0, y0, x1, y0, z1, x1, y0, x1, y1, z1, x1, y1, x0, y1, z1, x0, y1);
+    this._q(0, 0, -1, col, M, E, x1, y0, z0, -x1, y0, x0, y0, z0, -x0, y0, x0, y1, z0, -x0, y1, x1, y1, z0, -x1, y1);
     if (topCol === false) return;
     const tc = topCell ?? cell, Mt = [tc, 1 / CELL_M[tc >= 0 ? tc : 8], 0, water];
-    const ids = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]].map(([x, z]) => this._v(x, y1, z, 0, 1, 0, x, -z, topCol ?? col, Mt, E));
-    this.i.push(ids[0], ids[1], ids[2], ids[0], ids[2], ids[3]);
+    this._q(0, 1, 0, topCol ?? col, Mt, E, x0, y1, z1, x0, -z1, x1, y1, z1, x1, -z1, x1, y1, z0, x1, -z0, x0, y1, z0, x0, -z0);
   }
   // oriented box (centre c, half sizes h, basis ux / uy / uz unit vectors) with all 6 faces
   obox(c, h, ux, uy, uz, cell, col, topCol = null, base = null) {

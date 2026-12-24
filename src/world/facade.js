@@ -226,28 +226,28 @@ export class FacadeBuilder {
   // p: {floorH,bayW,winW,winH, layer, base, seed, gH, style, margin, resid, lintel, glass, tint:[r,g,b], baseY, topY}
   quad(corner, T, W, y0, y1, N, p, style, gH, uOff = 0) {
     const b = this.n;
-    const up = [0, 1, 0];
-    const pts = [[0, y0], [W, y0], [W, y1], [0, y1]];
-    for (const [u, y] of pts) {
-      this.pos.push(corner[0] + T[0] * u, y, corner[2] + T[2] * u);
-      this.nrm.push(N[0], N[1], N[2]);
-      this.uv.push(u + uOff, y);
-      this.pushAttrs(p, style, gH, W);
-    }
+    // (load) same values and order as before, written straight into the arrays (the city has ~700 k of these corners)
+    const xW = corner[0] + T[0] * W, zW = corner[2] + T[2] * W, xO = corner[0] + T[0] * 0, zO = corner[2] + T[2] * 0;
+    let o = this.pos.room(12), A = this.pos.a;
+    A[o] = xO; A[o + 1] = y0; A[o + 2] = zO; A[o + 3] = xW; A[o + 4] = y0; A[o + 5] = zW; A[o + 6] = xW; A[o + 7] = y1; A[o + 8] = zW; A[o + 9] = xO; A[o + 10] = y1; A[o + 11] = zO;
+    o = this.nrm.room(12); A = this.nrm.a; for (let i = 0; i < 12; i += 3) { A[o + i] = N[0]; A[o + i + 1] = N[1]; A[o + i + 2] = N[2]; }
+    o = this.uv.room(8); A = this.uv.a; A[o] = 0 + uOff; A[o + 1] = y0; A[o + 2] = W + uOff; A[o + 3] = y0; A[o + 4] = W + uOff; A[o + 5] = y1; A[o + 6] = 0 + uOff; A[o + 7] = y1;
+    this.pushAttrs(p, style, gH, W, 4);
     if (gH > 0 && style >= 1 && y0 <= (p.baseY ?? 0) + 0.6) registerShop(corner, T, W, N, p, gH); // (night)
     if (!this.noLights && style >= 1 && style <= 4 && W > 2 && y1 - y0 > 2) recordWinFace(corner, T, W, y0, y1, N, p, style, gH, uOff); // (night) window light
-    void up;
     this.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
     this.n += 4;
   }
-  pushAttrs(p, style, gH, W) {
-    this.aF.push(p.floorH ?? 3.3, p.bayW ?? 2.4, p.winW ?? 0.5, p.winH ?? 0.55);
-    this.aS.push((p.layer ?? 0) + 16 * (p.base ?? 3) + 256 * Math.max(0, Math.min(2000, Math.round(p.tierY ?? 0))), p.seed ?? 0, gH, style); // (skyline r12) + tier base height (setback contact shade)
-    this.aW.push(W, p.topY ?? 100, p.baseY ?? 0, p.margin ?? 0.6);
-    this.aX.push(p.resid ?? 0, p.lintel ?? 0, p.glass ?? 0, p.depth ?? 0.22);
-    const t = p.tint ?? [1, 1, 1];
-    this.tint.push(t[0], t[1], t[2]);
+  // (load) k vertices with the same attributes: read p once, write k times
+  pushAttrs(p, style, gH, W, k = 1) {
+    this.rep(this.aF, k, p.floorH ?? 3.3, p.bayW ?? 2.4, p.winW ?? 0.5, p.winH ?? 0.55);
+    this.rep(this.aS, k, (p.layer ?? 0) + 16 * (p.base ?? 3) + 256 * Math.max(0, Math.min(2000, Math.round(p.tierY ?? 0))), p.seed ?? 0, gH, style); // (skyline r12) + tier base height (setback contact shade)
+    this.rep(this.aW, k, W, p.topY ?? 100, p.baseY ?? 0, p.margin ?? 0.6);
+    this.rep(this.aX, k, p.resid ?? 0, p.lintel ?? 0, p.glass ?? 0, p.depth ?? 0.22);
+    const t = p.tint, r = t ? t[0] : 1, g = t ? t[1] : 1, b = t ? t[2] : 1, o = this.tint.room(3 * k), A = this.tint.a;
+    for (let i = o; i < o + 3 * k; i += 3) { A[i] = r; A[i + 1] = g; A[i + 2] = b; }
   }
+  rep(B, k, a, b, c, d) { const o = B.room(4 * k), A = B.a; for (let i = o; i < o + 4 * k; i += 4) { A[i] = a; A[i + 1] = b; A[i + 2] = c; A[i + 3] = d; } }
   horiz(x0, z0, x1, z1, y, p, down = false) {
     const b = this.n;
     const c = down ? [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] : [[x0, z1], [x1, z1], [x1, z0], [x0, z0]];

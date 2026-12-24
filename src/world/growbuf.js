@@ -21,6 +21,11 @@ export class GrowBuf {
     if (n > 0) A[o] = a; if (n > 1) A[o + 1] = b; if (n > 2) A[o + 2] = c; if (n > 3) A[o + 3] = d; if (n > 4) A[o + 4] = e; if (n > 5) A[o + 5] = f;
     this.length = L;
   }
+  // (load) room for n more values; returns the write position. The caller writes this.a[o..o+n-1] itself
+  room(n) {
+    const o = this.length, L = o + n; if (L > this.a.length) this.a = resize(this.T, this.a, grow(this.a.length, L));
+    this.length = L; return o;
+  }
   append(o) { // another GrowBuf of the same type
     const L = this.length + o.length;
     if (L > this.a.length) this.a = resize(this.T, this.a, grow(this.a.length, L));

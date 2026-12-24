@@ -7,6 +7,7 @@ import { MB } from './geom.js';
 import { createPartMaterial, PART } from './partmat.js';
 import { buildRoads } from './npc/roads.js';
 import { createTraffic } from './npc/traffic.js';
+import { withPrefetched } from './prefetch.js'; // (load)
 
 // loft of rounded-rectangle sections. st: [{x, yb, yt, w, r}] from rear to front
 function loft(b, st, seg = 3, caps = true) {
@@ -216,7 +217,7 @@ export function loadVehicleModels(renderer) {
   _vehLoad = (async () => {
     try {
       const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
-      const gltf = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'assets/city/vehicles.glb');
+      const gltf = await withPrefetched(import.meta.env.BASE_URL + 'assets/city/vehicles.glb', u => new GLTFLoader().loadAsync(u));
       const geos = {};
       gltf.scene.traverse((o) => {
         if (!o.isMesh) return;

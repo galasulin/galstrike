@@ -63,6 +63,12 @@ export function createWarmup(renderer, scene, camera, { mirrorLayers = null, per
       renderer.setRenderTarget(rt1); // the game draws every pass into a render target (linear output in the key)
       try {
         let i = 0; const ts = performance.now();
+        if (force) { // (load) everything at once: one compile() per pass (each call walks the whole scene for the lights)
+          const L = [[], [], []]; for (; i < queue.length; i += 2) L[queue[i]].push(queue[i + 1]);
+          if (L[0].length) renderer.compile(sub(L[0]), camera, scene);
+          if (L[1].length) { renderer.shadowMap.enabled = false; renderer.compile(sub(L[1]), mc, scene); renderer.shadowMap.enabled = prevOn; }
+          if (L[2].length) renderer.compile(sub(L[2]), fsCam, sub([]));
+        }
         while (i < queue.length && P.length - n0 < perStep && performance.now() - ts < budgetMs) { // <= ~2 ms of main-thread time per frame
           const kind = queue[i], o = queue[i + 1]; i += 2;
           if (kind === 1) { renderer.shadowMap.enabled = false; renderer.compile(sub([o]), mc, scene); renderer.shadowMap.enabled = prevOn; } // river mirror: unshadowed

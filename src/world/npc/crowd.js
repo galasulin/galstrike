@@ -19,6 +19,7 @@ import { PARK_CROWD_SPOTS } from '../park.js'; // (peds r6) lawn + park-edge peo
 import { GC_CROWD_SPOTS } from '../grandcentral.js'; // (street r7) Park Av podium roof garden + colonnade people
 import { perf2Off } from '../tilebatch.js'; // (perf r2) A/B switch
 import { cityLights } from '../../render/citylights.js'; // (night) people cast city-light shadows
+import { prefetched, withPrefetched } from '../prefetch.js'; // (load)
 import { liteScale } from '../../render/quality.js'; // (GalStrike) Lite mode: fewer walkers
 
 const RP = 270;                 // sidewalk population radius around the camera
@@ -694,9 +695,9 @@ function createBlobs(scene, animTex, meta) {
 export async function createCrowd({ scene, blocks, parkPaths, props, roads, phase }) {
   const [meta, bin, pedTex, bakeTex] = await Promise.all([
     fetch(import.meta.env.BASE_URL + 'assets/city/npc/people.json').then(r => r.json()),
-    fetch(import.meta.env.BASE_URL + 'assets/city/npc/people.bin').then(r => r.arrayBuffer()),
+    prefetched(import.meta.env.BASE_URL + 'assets/city/npc/people.bin').then(b => b ?? fetch(import.meta.env.BASE_URL + 'assets/city/npc/people.bin')).then(r => r.arrayBuffer()),
     new THREE.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'assets/city/tex/peds_atlas.webp').catch(() => null), // (peds r1) faces / hair / fabric
-    new THREE.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'assets/city/npc/people_bake.webp').catch(() => null), // (peds r2) Cycles cloth normal + AO
+    withPrefetched(import.meta.env.BASE_URL + 'assets/city/npc/people_bake.webp', u => new THREE.TextureLoader().loadAsync(u)).catch(() => null), // (peds r2) Cycles cloth normal + AO
   ]);
   if (bakeTex) { bakeTex.flipY = false; bakeTex.colorSpace = THREE.NoColorSpace; bakeTex.anisotropy = 4; bakeTex.needsUpdate = true; }
   const useBake = !!bakeTex && !!meta.bake && meta.variants[0]?.lods[0]?.uv !== undefined;

@@ -105,17 +105,26 @@ export class MB {
 // colours as normalised 16-bit integers; colour.a = part id (4 bits) + u (12 bits; the shader reads u for the timber staves).
 const s16 = (v) => Math.round((v < -1 ? -1 : v > 1 ? 1 : v) * 32767), u16 = (v) => Math.round((v < 0 ? 0 : v > 1 ? 1 : v) * 65535);
 export class DetailMB extends MB {
-  constructor() { super(); this.c = new GrowBuf(Uint16Array, 256); this.n = new GrowBuf(Int16Array, 256); this.uv = this.part = null; }
+  constructor(big = false) { super(); // (load) big: a city tile, starts at ~1.1 MB, a quarter of what a typical tile ends with: two or three doublings instead of eleven
+    this.p = new GrowBuf(Float32Array, big ? 98304 : 256); this.i = new GrowBuf(Uint32Array, big ? 61440 : 256);
+    this.c = new GrowBuf(Uint16Array, big ? 131072 : 256); this.n = new GrowBuf(Int16Array, big ? 131072 : 256); this.uv = this.part = null; }
+  // (load) the same arithmetic as Vector3.applyMatrix4 / applyMatrix3 / normalize, written straight into the arrays
   vert(x, y, z, nx, ny, nz, u = 0) {
-    if (this.xf) {
-      _v.set(x, y, z).applyMatrix4(this.xf); x = _v.x; y = _v.y; z = _v.z;
-      nmFor(this.xf); _n.set(nx, ny, nz).applyMatrix3(_nm).normalize(); nx = _n.x; ny = _n.y; nz = _n.z;
+    const m = this.xf;
+    if (m) {
+      const e = m.elements, w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+      const X = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w, Y = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w;
+      z = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w; x = X; y = Y;
+      nmFor(m); const q = _nm.elements, a = q[0] * nx + q[3] * ny + q[6] * nz, b = q[1] * nx + q[4] * ny + q[7] * nz, c = q[2] * nx + q[5] * ny + q[8] * nz;
+      const k = 1 / (Math.sqrt(a * a + b * b + c * c) || 1); nx = a * k; ny = b * k; nz = c * k;
     }
-    const col = this.color;
-    this.p.push(x, y, z); this.n.push(s16(nx), s16(ny), s16(nz), 0);
-    this.c.push(u16(col[0]), u16(col[1]), u16(col[2]), this.curPart * 4096 + Math.round((u < 0 ? 0 : u > 1 ? 1 : u) * 4095));
+    const col = this.color, P = this.p, N = this.n, C = this.c;
+    let o = P.room(3), A = P.a; A[o] = x; A[o + 1] = y; A[o + 2] = z;
+    o = N.room(4); A = N.a; A[o] = s16(nx); A[o + 1] = s16(ny); A[o + 2] = s16(nz); A[o + 3] = 0;
+    o = C.room(4); A = C.a; A[o] = u16(col[0]); A[o + 1] = u16(col[1]); A[o + 2] = u16(col[2]); A[o + 3] = this.curPart * 4096 + Math.round((u < 0 ? 0 : u > 1 ? 1 : u) * 4095);
     return this.v++;
   }
+  quad(a, b, c, d) { const I = this.i, o = I.room(6), A = I.a; A[o] = a; A[o + 1] = b; A[o + 2] = c; A[o + 3] = a; A[o + 4] = c; A[o + 5] = d; }
   merge() { throw new Error('DetailMB: merge is not supported'); }
   build() {
     const g = new THREE.BufferGeometry();

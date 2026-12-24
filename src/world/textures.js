@@ -2,6 +2,7 @@
 // Colour maps are sRGB, every data map (normal/roughness, height/AO/weathering, noise) is linear; max anisotropy.
 import * as THREE from 'three';
 import { isLite } from '../render/quality.js';
+import { prefetched } from './prefetch.js'; // (load)
 
 const BASE = import.meta.env.BASE_URL + 'assets/city/tex/';
 
@@ -27,6 +28,11 @@ function loadImage(name, prog) { return prog ? loadImageProgress(BASE + name, pr
 async function loadImageProgress(src, prog) {
   let got = 0;
   try {
+    // (load) already on its way in the download worker
+    let sum = 0;
+    const blob = await prefetched(src, j => { if (j.total && !sum) prog.add(sum = j.total); if (j.got > got) { prog.tick(j.got - got); got = j.got; } });
+    if (blob) { const url = URL.createObjectURL(blob); try { return await loadImageRetry(url, 1); } finally { setTimeout(() => URL.revokeObjectURL(url), 0); } }
+    prog.add(-sum); prog.tick(-got); got = 0;
     const r = await fetch(src);
     if (!r.ok || !r.body) throw new Error(r.status + ' ' + src);
     prog.add(+r.headers.get('content-length') || 0);

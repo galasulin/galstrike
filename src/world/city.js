@@ -37,14 +37,8 @@ import { batchTiles } from './tilebatch.js'; // (perf)
 export async function buildCity({ scene, renderer }) {
   const t0 = performance.now();
   const boot = globalThis.__boot; // loading screen (index.html): each stage label paints before its (blocking) work starts
-  await boot?.stage('tex');
-  const T = await loadCityTextures(renderer);
-  const facadeMat = createFacadeMaterial(T);
-  const detailMat = createDetailMaterial(T);
-  applyDistanceFade(detailMat, 320, 450); // citylife: small facade details dissolve 320-450 m; tiles hidden beyond (no pop)
-
   const TT = [], tick = async (n, next) => { TT.push(n + ' ' + (performance.now() - t0).toFixed(0)); if (next) await boot?.stage(next); };
-  await tick('tex', 'gen');
+  await boot?.stage('gen'); // (load) the layout needs no texture: it runs while they download (prefetch.js)
   const blocks = buildBlocks();
   // hero tower for the `wall` shot (ref 2) on the park-facing block east of the avenue at x=250
   const HERO_RECT = { x0: 266, z0: -620, x1: 300, z1: -580 };
@@ -61,7 +55,12 @@ export async function buildCity({ scene, renderer }) {
       { x: -232, z: 520, arch: () => ({ layer: LAYER.BROWN, base: LAYER.LIME, style: STYLE.PUNCHED, type: 'loft' }) },
     ],
   });
-  await tick('gen', 'build');
+  await tick('gen', 'tex');
+  const T = await loadCityTextures(renderer);
+  const facadeMat = createFacadeMaterial(T);
+  const detailMat = createDetailMaterial(T);
+  applyDistanceFade(detailMat, 320, 450); // citylife: small facade details dissolve 320-450 m; tiles hidden beyond (no pop)
+  await tick('tex', 'build');
   const sqd = dressSquares(gen, blocks); console.log('[city] (layout2 r4) square dressing', JSON.stringify(sqd)); TT.push('squares ' + (performance.now() - t0).toFixed(0)); // Broadway bow-tie plazas
   const heroRect = gen.excluded[0] ? { ...gen.excluded[0], x0: HERO_RECT.x0 } : HERO_RECT;
   const root = new THREE.Group(); root.name = 'city';
