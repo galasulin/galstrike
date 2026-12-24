@@ -128,7 +128,7 @@ html[dir=rtl] #boot .bar{transform:scaleX(-1)}
   const q = new URLSearchParams(location.search);
   const noop = () => Promise.resolve();
   if (q.has('shot') || q.has('playtest') || q.has('noboot')) { el.remove(); window.__boot = { stage: noop, sub() {}, done() {} }; return; }
-  const LABELS = { boot: 'Starting', tex: 'Loading textures', gen: 'Laying out the streets', build: 'Raising the skyline',
+  const LABELS = { boot: 'Starting', gen: 'Laying out the streets', tex: 'Loading textures', build: 'Raising the skyline',
     ground: 'Paving the streets', props: 'Parking the traffic', life: 'Bringing the city to life', coll: 'Mapping every surface',
     player: 'Suiting up', shaders: 'Compiling shaders', frame: 'Swinging in' };
   // (i18n) Hebrew loading screen (language picked by the <head> script above; keep in step with src/ui/i18n.js)

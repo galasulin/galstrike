@@ -15,6 +15,7 @@ import { createPartMaterial, PART } from './partmat.js';
 import { COAST } from './waterfront.js'; // (coast r1) waterfront lamps / benches / trees
 import { GC_KEEP_OUT, PARK_VIADUCT, GC_TREE_SPOTS, GC_FORECOURTS } from './grandcentral.js';
 import { buildRoadPatches, buildStreetGrime, plazaStrips, buildPlazaPaving, MANHOLES } from './streetdressing.js';
+import { withPrefetched } from './prefetch.js'; // (load)
 import { tsNoProp } from './timessq.js'; // timessq r5: no sidewalk sheds / dumpsters inside Times Square
 
 // ------------------------------------------------------------------ geometries
@@ -638,7 +639,7 @@ function autoLod(geo, n = 2) {
 async function loadPropModels() {
   try {
     const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
-    const gltf = await new GLTFLoader().loadAsync(import.meta.env.BASE_URL + 'assets/city/props.glb');
+    const gltf = await withPrefetched(import.meta.env.BASE_URL + 'assets/city/props.glb', u => new GLTFLoader().loadAsync(u));
     const geos = {};
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
