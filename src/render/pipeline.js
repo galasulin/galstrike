@@ -697,9 +697,9 @@ void main() {
   // without a darker seam at the horizon (the tint only deepens the near/mid-distance haze)
   // (round 4) converge later: the near / mid distance keeps the blue-grey tinted in-scatter (graded aerial perspective
   // instead of a milky-white wall), only the far hinterland / horizon skirt melts into the horizon sky
-  fogC = mix(fogC, skyLUT(normalize(vec3(dir.x, 0.012, dir.z))), smoothstep(9000.0, 45000.0, dist));${PF ? `
+  fogC = mix(fogC, skyLUT(normalize(vec3(dir.x, 0.012, dir.z))), smoothstep(9000.0, 45000.0, dist));
+  if (uNightFog > 0.0) fogC = mix(fogC, uNightMid, uNightFog * smoothstep(120.0, 350.0, dist) * (1.0 - smoothstep(900.0, 2200.0, dist))); // (night r6) moonlit blue atmosphere in the 150-900 m band (rooftop_haze ref), purple light-pollution haze beyond${PF ? `
   fogC = mix(fogC, skyLUT(normalize(vec3(dir.x, max(dir.y, 0.012), dir.z))), pf); // and it melts into the sky behind it` : ''}
-  if (uNightFog > 0.0) fogC = mix(fogC, uNightMid, uNightFog * smoothstep(120.0, 350.0, dist) * (1.0 - smoothstep(900.0, 2200.0, dist))); // (night r6) moonlit blue atmosphere in the 150-900 m band (rooftop_haze ref), purple light-pollution haze beyond
   col = col * T + fogC * (1.0 - T);
   if (uShaftOn > 0.5) col += upsampleShafts(vUv, dist);
   if (uCVolOn > 0.5) col += upsampleHalf(uCVol, vUv, dist, uQuarterPx);
