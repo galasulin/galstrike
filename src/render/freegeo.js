@@ -2,6 +2,8 @@
 // for raycasts, wireframes and re-uploads; the game does none of these on the city (collision has its own solids), so each
 // array is dropped right after its first upload. Tiles that were never drawn keep theirs: it is their only copy.
 //   releaseAfterUpload(root)   call once, after the city is built and before the first frame
+//   uploadNow(renderer, root)  behind the loading screen: every one of those arrays goes to the GPU now, so tiles that were
+//                              not drawn yet do not wait in the JS heap (they were ~1.7 GB)
 //   ?keepgeo                   keeps every array (A/B memory measurements)
 import * as THREE from 'three';
 import { freeArray } from '../world/growbuf.js';
@@ -30,4 +32,21 @@ export function releaseAfterUpload(root) {
     }
   });
   return bytes;
+}
+
+export async function uploadNow(renderer, root, onStep) {
+  if (/[?&](keepgeo|nouploadnow)\b/.test(location.search)) return 0;
+  const done = new Set(), cam = new THREE.PerspectiveCamera(), scene = new THREE.Scene(), rt = new THREE.WebGLRenderTarget(1, 1), list = [];
+  const mat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false }), old = renderer.getRenderTarget();
+  root.traverse(o => { if (o.isMesh && CITY.test(o.name) && !done.has(o.geometry.attributes.position)) { done.add(o.geometry.attributes.position); list.push(o.geometry); } }); // tiles that share their super-tile's buffers: once
+  const t0 = performance.now(); let t = t0;
+  const m = new THREE.Mesh(list[0], mat); m.frustumCulled = false; scene.add(m);
+  for (let i = 0; i < list.length; i++) { // an empty draw range: three uploads the geometry's buffers and draws nothing
+    const g = list[i], r = { ...g.drawRange }; m.geometry = g; g.setDrawRange(0, 0);
+    renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(old);
+    g.setDrawRange(r.start, r.count);
+    if (performance.now() - t > 40) { onStep?.(i / list.length); await new Promise(f => setTimeout(f)); t = performance.now(); }
+  }
+  rt.dispose(); mat.dispose();
+  return performance.now() - t0;
 }
