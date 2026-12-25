@@ -1,13 +1,16 @@
 // (GalStrike memory) Packed vertices for the city tiles' biggest meshes: roofs (15 M vertices) and wall details (18 M).
 // One interleaved Int16 record of 16 bytes per vertex:
-//   0-2  position, in steps of the mesh's own scale (~7 mm). The mesh matrix turns steps into metres, so shadow maps and every
-//        other pass work unchanged
+//   0-2  position, -1..1 in steps of ~7 mm. The mesh matrix turns it into metres, so shadow maps and every other pass work
+//        unchanged
 //   3    five more bits per axis: the drawn mesh is exact to ~0.2 mm, the step a 32-bit float has at the city's far edges
 //   4-5  normal, octahedral
 //   6-7  two free 16-bit values (roofs: row number in the face table; details: row number in the colour table, part + u)
+// Direct3D has no 3 x 16-bit and no 'integer read as float' vertex formats (the browser would keep a second, converted copy):
+// position is declared with 4 values, normals are normalised, and 3 and 6-7 are read as integers
 import * as THREE from 'three';
 import { GrowBuf } from './growbuf.js';
 
+const Q = 32767, int = (a) => { a.gpuType = THREE.IntType; return a; };
 export function packVerts(P, N, n, A, B) { // P: xyz floats, N: Int16 x4, A / B: arrays of 16-bit values
   let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
   for (let i = 0, e = n * 3; i < e; i += 3) {
@@ -28,13 +31,13 @@ export function packVerts(P, N, n, A, B) { // P: xyz floats, N: Int16 x4, A / B:
     D[o + 4] = Math.round(u); D[o + 5] = Math.round(v); D[o + 6] = A[i]; D[o + 7] = B[i];
   }
   const g = new THREE.BufferGeometry(), I = new THREE.InterleavedBuffer(D, 8);
-  g.setAttribute('position', new THREE.InterleavedBufferAttribute(I, 3, 0));
-  g.setAttribute('aLow', new THREE.InterleavedBufferAttribute(I, 1, 3));
-  g.setAttribute('normal', new THREE.InterleavedBufferAttribute(I, 2, 4));
-  g.setAttribute('aRow', new THREE.InterleavedBufferAttribute(I, 2, 6));
-  g.boundingBox = new THREE.Box3(new THREE.Vector3(x0 - cx, y0 - cy, z0 - cz).multiplyScalar(k).subScalar(1), new THREE.Vector3(x1 - cx, y1 - cy, z1 - cz).multiplyScalar(k).addScalar(1));
-  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.sqrt(r2) + 2);
-  g.userData.packed = { s, cx, cy, cz };
+  g.setAttribute('position', new THREE.InterleavedBufferAttribute(I, 4, 0, true));
+  g.setAttribute('aLow', int(new THREE.InterleavedBufferAttribute(I, 1, 3)));
+  g.setAttribute('normal', new THREE.InterleavedBufferAttribute(I, 2, 4, true));
+  g.setAttribute('aRow', int(new THREE.InterleavedBufferAttribute(I, 2, 6)));
+  g.boundingBox = new THREE.Box3(new THREE.Vector3(x0 - cx, y0 - cy, z0 - cz).multiplyScalar(k).subScalar(1).divideScalar(Q), new THREE.Vector3(x1 - cx, y1 - cy, z1 - cz).multiplyScalar(k).addScalar(1).divideScalar(Q));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), (Math.sqrt(r2) + 2) / Q);
+  g.userData.packed = { s: s * Q, cx, cy, cz };
   return g;
 }
 // tilebatch.js: the mesh that draws a packed geometry carries its scale and origin
@@ -103,19 +106,17 @@ export function octNormals(N, n) { // floats xyz -> two 16-bit values, read back
     if (c < 0) { const w = u; u = (32767 - Math.abs(v)) * (u < 0 ? -1 : 1); v = (32767 - Math.abs(w)) * (v < 0 ? -1 : 1); }
     D[i] = Math.round(u); D[i + 1] = Math.round(v);
   }
-  return new THREE.BufferAttribute(D, 2);
+  return new THREE.BufferAttribute(D, 2, true);
 }
 
-// vertex shader side: PACK_PARS after <common>, packVertex() on the whole source, packU16() for a stored 16-bit value
+// vertex shader side: PACK_PARS after <common>, packVertex() on the whole source
 export const PACK_PARS = `
-  attribute float aLow; attribute vec2 aRow; uniform highp usampler2D tRow;
-  float packU16(float v) { return v < 0.0 ? v + 65536.0 : v; }
+  attribute int aLow; attribute ivec2 aRow; uniform highp usampler2D tRow;
   uvec4 packRow(int i) { return texelFetch(tRow, ivec2(i % ${W}, i / ${W}), 0); }
   vec2 packHalves(uint v) { return vec2(float(v & 65535u), float(v >> 16)); }`;
 export const packNormal = (vs) => vs
-  .replace('#include <beginnormal_vertex>', `vec2 pkO = vec2(normal.xy) / 32767.0;
+  .replace('#include <beginnormal_vertex>', `vec2 pkO = vec2(normal.xy);
     vec3 objectNormal = vec3(pkO, 1.0 - abs(pkO.x) - abs(pkO.y)); float pkT = max(-objectNormal.z, 0.0);
     objectNormal.xy += vec2(objectNormal.x >= 0.0 ? -pkT : pkT, objectNormal.y >= 0.0 ? -pkT : pkT); objectNormal = normalize(objectNormal);`);
 export const packVertex = (vs) => packNormal(vs)
-  .replace('#include <begin_vertex>', `int pkL = int(aLow + 0.5);
-    vec3 transformed = vec3(position) + (vec3(float(pkL & 31), float((pkL >> 5) & 31), float((pkL >> 10) & 31)) - 16.0) / 32.0;`);
+  .replace('#include <begin_vertex>', `vec3 transformed = vec3(position) + (vec3(float(aLow & 31), float((aLow >> 5) & 31), float((aLow >> 10) & 31)) - 16.0) / ${32 * Q}.0;`);

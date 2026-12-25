@@ -80,7 +80,7 @@ function createRoofMaterial(tc, tn, noise, uE, uRow) {
     sh.vertexShader = packVertex(sh.vertexShader).replace('#include <common>', `#include <common>${PACK_PARS}
       uniform highp sampler2D tRoofE; varying vec2 vRUv; flat varying vec4 vM; flat varying vec4 vE; varying vec3 vRWP; varying vec3 vRWN;
       const float CELL_M[${CELL_M.length}] = float[${CELL_M.length}](${CELL_M.map(v => v.toFixed(2)).join(', ')});`)
-      .replace('#include <color_vertex>', `uvec4 pkR = packRow(int(packU16(aRow.x) + packU16(aRow.y) * 65536.0 + 0.5)); vec2 pkB = packHalves(pkR.y);
+      .replace('#include <color_vertex>', `uvec4 pkR = packRow((aRow.x & 65535) | (aRow.y << 16)); vec2 pkB = packHalves(pkR.y);
       vColor = vec4(vec3(packHalves(pkR.x), pkB.x) / 65535.0 * ${COL_MAX.toFixed(1)}, 1.0); // see RB`)
       .replace('#include <fog_vertex>', `#include <fog_vertex>
       float pk = pkB.y, pc = floor(pk / 512.0), pr = pk - pc * 512.0, pw = step(256.0, pr);
