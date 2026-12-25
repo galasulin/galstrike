@@ -17,7 +17,7 @@ import { createPlayer } from './player/player.js';
 import { createInput } from './player/input.js';
 import { createHud } from './ui/hud.js';
 import { SHOTS } from './shots.js';
-import { releaseAfterUpload } from './render/freegeo.js'; // (GalStrike perf)
+import { releaseAfterUpload, uploadNow } from './render/freegeo.js'; // (GalStrike perf)
 import { watchContextLoss } from './render/contextloss.js';
 import { createWarmup } from './render/warmup.js'; // (perf r3)
 import { REFL_LAYER } from './world/water.js';
@@ -76,6 +76,7 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 15
 const lighting = createLighting({ renderer, scene });
 const world = await buildCity({ scene, renderer });
 console.log(`[mem] ${(releaseAfterUpload(scene) / 1048576).toFixed(0)} MB of static geometry leaves the JS heap once uploaded`);
+console.log(`[mem] city tiles uploaded in ${(await uploadNow(renderer, scene)).toFixed(0)} ms`);
 const input = createInput(renderer.domElement);
 await boot.stage('player');
 const player = await createPlayer({ scene, world, camera, input, renderer });
