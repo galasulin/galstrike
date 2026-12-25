@@ -11,9 +11,13 @@
 // Loading is lazy (first user gesture), async and never blocks the game; calls before load are silently dropped.
 import * as THREE from 'three';
 import { nightK } from '../../render/daynight.js';
+import { isPhone } from '../../render/quality.js';
 
 const BASE = import.meta.env.BASE_URL + 'assets/audio/';
 const STEMS = ['day', 'night', 'pulseA', 'pulseB'];
+// (GalStrike) a decoded stem is 72 MB (213 s, stereo float), so a bed is loaded only once its time of day is near. Phone
+// tier: no pulse stems (the orchestra replaces them while swinging), everything at 22 kHz and the beds in mono (18 MB each)
+const PHONE_RATE = 22050;
 // (user r-orch) orchestral superhero score (tools/audio/orchestral_v2.py --game): three synchronised 20 s loops on one
 // grid (D minor, 96 BPM, 8 bars, same progression), switched at bar lines so every change lands in harmony:
 //   swing  = traversal (swinging / air / zips / wall runs at speed)   hero = a sustained fast swing streak (>= HERO_T s)
@@ -65,9 +69,15 @@ export function createAudio() {
   for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, resume, { capture: true, passive: true });
 
   // ------------------------------------------------------------------ loading (lazy, async, never blocking)
+  let small = null; // phone tier: decoding through this context resamples to its rate
+  async function mono(b) { // rendered by the browser on its own thread: no long frame
+    const o = new OfflineAudioContext(1, b.length, b.sampleRate), n = o.createBufferSource();
+    n.buffer = b; n.connect(o.destination); n.start(); return o.startRendering();
+  }
   async function fetchBuf(url, tries = 3) {
+    if (isPhone() && !small) try { small = new OfflineAudioContext(2, 1, PHONE_RATE); } catch { small = ac; }
     for (let i = 0; i < tries; i++) {
-      try { const r = await fetch(url); if (!r.ok) throw new Error(r.status + ' ' + url); return await ac.decodeAudioData(await r.arrayBuffer()); }
+      try { const r = await fetch(url); if (!r.ok) throw new Error(r.status + ' ' + url); return await (small || ac).decodeAudioData(await r.arrayBuffer()); }
       catch (e) { if (i === tries - 1) throw e; await new Promise(r => setTimeout(r, 400 * (i + 1))); }
     }
   }
@@ -78,22 +88,29 @@ export function createAudio() {
       // small sprites first (UI / traversal are heard right away), then the loops, then the music stems
       await Promise.all(Object.entries(man.sprites).map(async ([k, s]) => { bufs[k] = await fetchBuf(BASE + s.url); }));
       await Promise.all(Object.entries(man.loops).map(async ([k, s]) => { lbufs[k] = await fetchBuf(BASE + s.url); }));
-      for (const k of STEMS) if (man.music[k]) mbufs[k] = await fetchBuf(BASE + man.music[k].url);
       startMusic();
+      for (const k of STEMS) if (wanted(k)) await loadStem(k);
       try { for (const [k, f] of Object.entries(ORCH)) orch.bufs[k] = await fetchBuf(BASE + f); startOrch(); }
       catch (e) { console.warn('[audio] orchestral score missing (python3 tools/audio/orchestral_v2.py --game):', e?.message || e); }
     } catch (e) { loadErr = String(e?.message || e); console.warn('[audio] load failed:', loadErr); }
   }
 
   // ------------------------------------------------------------------ music
+  const wanted = (k) => k === 'day' ? music.night < 0.98 : k === 'night' ? music.night > 0.001 : !isPhone();
+  const asked = new Set();
+  async function loadStem(k) { // each stem joins the running score at the position it would have had from the start
+    if (asked.has(k) || !man.music[k]) return; asked.add(k);
+    try {
+      const b = await fetchBuf(BASE + man.music[k].url); mbufs[k] = small && small !== ac ? await mono(b) : b;
+      const L = music.layer[k], s = ac.createBufferSource(), t = Math.max(now() + 0.05, music.t0);
+      s.buffer = mbufs[k]; s.loop = true; // whole buffer = the loop (same length for every stem)
+      s.connect(L.g); s.start(t, (t - music.t0) % s.buffer.duration); L.s = s;
+    } catch (e) { console.warn('[audio] stem failed:', k, e?.message || e); }
+  }
   function startMusic() {
-    if (music.started || !STEMS.every(k => mbufs[k])) return;
-    const t0 = now() + 0.25; music.t0 = t0;
-    for (const k of STEMS) {
-      const s = ac.createBufferSource(); s.buffer = mbufs[k]; s.loop = true; // whole buffer = the loop (same length for every stem)
-      const g = G(0); s.connect(g).connect(bus.music); s.start(t0);
-      music.layer[k] = { s, g };
-    }
+    if (music.started) return;
+    const t0 = now() + 0.25; music.t0 = t0; music.night = sstep(0.3, 0.85, nightK.value || 0);
+    for (const k of STEMS) { const g = G(0); g.connect(bus.music); music.layer[k] = { s: null, g, in: 0 }; }
     music.started = true;
     // slow fade-in of the whole score
     musicDuck.gain.setValueAtTime(0, t0); musicDuck.gain.linearRampToValueAtTime(1, t0 + 5);
@@ -288,8 +305,9 @@ export function createAudio() {
       music.dayG = Math.cos(music.night * Math.PI / 2) * bed; music.nightG = Math.sin(music.night * Math.PI / 2) * bed;
       music.aG = sstep(0.06, 0.45, music.I) * 0.95 * (1 - ok); music.bG = sstep(0.5, 0.92, music.I) * 0.9 * (1 - ok);
       const L = music.layer;
-      L.day.g.gain.setTargetAtTime(music.dayG, t, 0.15); L.night.g.gain.setTargetAtTime(music.nightG, t, 0.15);
-      L.pulseA.g.gain.setTargetAtTime(music.aG, t, 0.2); L.pulseB.g.gain.setTargetAtTime(music.bG, t, 0.25);
+      for (const k of STEMS) { if (L[k].s) L[k].in = Math.min(1, L[k].in + dt / 3); else if (k === 'day' ? nk < 0.98 : k === 'night' && nk > 0.001) loadStem(k); } // a stem that arrives late fades in
+      L.day.g.gain.setTargetAtTime(music.dayG * L.day.in, t, 0.15); L.night.g.gain.setTargetAtTime(music.nightG * L.night.in, t, 0.15);
+      L.pulseA.g.gain.setTargetAtTime(music.aG * L.pulseA.in, t, 0.2); L.pulseB.g.gain.setTargetAtTime(music.bG * L.pulseB.in, t, 0.25);
     }
     // sparse distant city life (tonal): a far horn now and then near street level, a passing siren every minute or two
     const h = Math.max(0, playerPos.y - ground);
@@ -321,7 +339,7 @@ export function createAudio() {
   function state() {
     const r3 = x => Math.round(x * 1000) / 1000;
     return { ready, ctx: ac?.state || 'none', sr: ac?.sampleRate, loadErr, sprites: Object.keys(bufs), loops: Object.keys(lbufs), stems: Object.keys(mbufs),
-      music: { started: music.started, pos: music.started ? r3(((now() - music.t0) % (mbufs.day?.duration || 1))) : 0, I: r3(music.I), night: r3(music.night), day: r3(music.dayG), nightG: r3(music.nightG), pulseA: r3(music.aG), pulseB: r3(music.bG),
+      music: { started: music.started, pos: music.started ? r3(((now() - music.t0) % ((mbufs.day || mbufs.night)?.duration || 1))) : 0, I: r3(music.I), night: r3(music.night), day: r3(music.dayG), nightG: r3(music.nightG), pulseA: r3(music.aG), pulseB: r3(music.bG),
         orch: { started: orch.started, cur: orch.cur, want: orch.want, k: r3(orch.k), travT: r3(orch.travT), gains: Object.fromEntries(Object.entries(orch.layer).map(([k, L]) => [k, r3(L.g.gain.value)])) } },
       voices: [...voices.values()].reduce((a, v) => a + v.length, 0), activeLoops: loops.size };
   }
