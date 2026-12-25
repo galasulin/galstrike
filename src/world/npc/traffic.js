@@ -8,7 +8,7 @@
 //  * rendering: 3 instanced tiers per vehicle type (Blender model < 90 m, procedural low-poly < 250 m, proxy box
 //    beyond), CPU frustum culling, brake lights via per-instance state.
 import * as THREE from 'three';
-import { liteScale } from '../../render/quality.js'; // (GalStrike) Lite mode: fewer cars
+import { liteScale, phoneNum } from '../../render/quality.js'; // (GalStrike) Lite mode: fewer cars
 import { G, mulberry32, hash2, islandNear, bikeLaneAt, DIAG_SEGS, diagD } from '../layout.js'; // (layout2 r3) islandNear, bikeLaneAt
 import { connector, connAt, mapPhase, bridgeJunctions } from './roads.js';
 import { createJunctions } from './junctions.js'; // (citylife junctions) conflict / reservation model
@@ -19,9 +19,9 @@ import { perf2Off } from '../tilebatch.js'; // (perf r2) A/B switch
 import { cityLights } from '../../render/citylights.js'; // (night) real headlight / tail-light lighting
 import { nightK } from '../../render/daynight.js'; // (night)
 
-const RA = 640;            // streaming radius (m)
-const PARK_R = 500;        // parked cars exist on links within this radius ((citylife r2) 420 -> 500: no pop-in seen from rooftops, inside the haze)
-const HI_D = 48, LOW_D = 230; // (vehicles r1) LOD0 (~5.5k tris) < 48 m, LOD1 (~1.1k) < 230 m, LOD2 (~160, grouped) beyond
+const RA = phoneNum('pcars', 320, 640);            // streaming radius (m)
+const PARK_R = phoneNum('pparked', 220, 500);        // parked cars exist on links within this radius ((citylife r2) 420 -> 500: no pop-in seen from rooftops, inside the haze)
+const HI_D = phoneNum('pcarhi', 16, 48), LOW_D = phoneNum('pcarlow', 90, 230); // (vehicles r1) LOD0 (~5.5k tris) < 48 m, LOD1 (~1.1k) < 230 m, LOD2 (~160, grouped) beyond
 const MAX_CARS = 2600;
 const A = 2.0, B = 3.2, S0 = 2.0, TH = 1.1;
 const PLAYER_R = 0.5;        // player body half-width used by drivers (arms + stance), metres

@@ -20,14 +20,14 @@ import { GC_CROWD_SPOTS } from '../grandcentral.js'; // (street r7) Park Av podi
 import { perf2Off } from '../tilebatch.js'; // (perf r2) A/B switch
 import { cityLights } from '../../render/citylights.js'; // (night) people cast city-light shadows
 import { prefetched, withPrefetched } from '../prefetch.js'; // (load)
-import { liteScale } from '../../render/quality.js'; // (GalStrike) Lite mode: fewer walkers
+import { liteScale, phoneNum } from '../../render/quality.js'; // (GalStrike) Lite mode: fewer walkers
 
-const RP = 270;                 // sidewalk population radius around the camera
-const RNEAR = [120, 160]; /* (street r10) 95/135 -> 120/160 (director: 'many more pedestrians') */        // (street r8) 70/110 -> 95/135: denser sidewalks seen from swing height. near tier (extra walkers + crosswalk corner crowds): populate / release block distance
-const NEAR_KILL = 175; /* (street r10) */ /* (street r8) 125 -> 150 */          // near-tier agents despawn beyond this camera distance
+const RP = phoneNum('ppeople', 130, 270);                 // sidewalk population radius around the camera
+const PN = phoneNum('ppeoplek', 0.55, 1), RNEAR = [120 * PN, 160 * PN]; /* (street r10) 95/135 -> 120/160 (director: 'many more pedestrians') */        // (street r8) 70/110 -> 95/135: denser sidewalks seen from swing height. near tier (extra walkers + crosswalk corner crowds): populate / release block distance
+const NEAR_KILL = 175 * PN; /* (street r10) */ /* (street r8) 125 -> 150 */          // near-tier agents despawn beyond this camera distance
 const PCELL = 48;               // park streaming cell size
-const RPARK = [210, 250];       // park cell populate / release distance; park agents despawn beyond RPARK[1]
-const LOD_D = [24, 70, 300];    // LOD0 / LOD1 / LOD2 max distance
+const RPARK = [210 * PN, 250 * PN];       // park cell populate / release distance; park agents despawn beyond RPARK[1]
+const LOD_D = phoneNum('ppeoplelod', 1, 0) ? [10, 30, 130] : [24, 70, 300];    // LOD0 / LOD1 / LOD2 max distance
 const LOD_MAX = [110, 320, 1100];
 const SLICE2 = !perf2Off('nocrowdopt'); // (perf r2) finer sim time-slicing + cached heights (?nocrowdopt: old path)
 const SPEED_WALK = [0.95, 1.4]; // (peds r2) with the measured clip strides: playback 0.85-1.25 (critic: lockstep / sliding)
