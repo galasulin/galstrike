@@ -110,7 +110,7 @@ There is no install and no plugin. The project is also a demonstration of agenti
 - Night city: thousands of real local lights (street lamps, cars, shop windows), neon signs, light spilling from billboards and screens, and the city's light on the hero's suit.
 
 **Platform and performance**
-- Auto quality: on load the game reads the GPU name and the memory the browser reports. A computer with a strong GPU and 8 GB or more gets the full version, other computers get Lite mode. It re-checks on every load until a preset is chosen by hand.
+- Auto quality: on load the game reads the GPU name and the memory the browser reports. A computer with a strong GPU and 8 GB or more gets the full version, other computers get Lite mode. Where the browser does not report memory (Firefox, Safari), the GPU name alone decides. It re-checks on every load until a preset is chosen by hand.
 - Dynamic resolution: if frames stay slow for 2 seconds, internal resolution drops in 10% steps (down to 55%) and climbs back when there is headroom.
 - Shader warm-up: every program the game can draw is queued before the first frame, so materials do not stall the game the first time they come into view.
 - Smooth mouse look: raw, unaccelerated input (`unadjustedMovement`) plus a filter for the spurious pointer-lock spikes Chrome sometimes sends on Windows, and a *Smooth Camera* setting (off / low / medium / high) that eases the look.
@@ -270,6 +270,7 @@ npm run preview    # serve the build on http://127.0.0.1:4173
 - **Black screen or very low FPS:** open `chrome://gpu` and check `GL_RENDERER`. If it says Intel on a laptop with an NVIDIA or AMD GPU, switch Chrome to the high-performance GPU (see the tip above), then fully restart Chrome.
 - **Camera too fast:** Pause → Settings → Mouse Sensitivity, or lower your mouse DPI to 800–1600.
 - **Stutters:** lower Pause → Settings → Render Resolution, or pick the Low preset.
+- **The game closes or the tab crashes:** turn on Pause → Settings → Graphics → Lite Mode. A laptop with 8 GB of memory and a strong GPU starts in full quality, which can be too much for it.
 
 </details>
 
