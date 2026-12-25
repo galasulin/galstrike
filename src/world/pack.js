@@ -72,15 +72,50 @@ export class RowTable {
   }
 }
 
+// Rows of 19 floats, each distinct row stored once: the facades' window grid, style and tint, the same for every corner of a wall
+const FW = 2045; // 409 rows of 5 texels per texture line
+export class FloatRows {
+  constructor(bits = 17) { this.H = new Int32Array(1 << bits).fill(-1); this.r = new GrowBuf(Uint32Array, 20 << 14); this.n = 0; this.f = new Float32Array(20); this.u = new Uint32Array(this.f.buffer); }
+  _slot(H, S, o) {
+    let h = 0; for (let i = 0; i < 19; i++) h = Math.imul(h ^ S[o + i], 0x9E3779B1) ^ h >>> 15;
+    const m = H.length - 1, R = this.r.a; h = (h ^ h >>> 13) & m;
+    next: for (let i; (i = H[h]) >= 0; h = h + 1 & m) { for (let k = 0, q = i * 20; k < 19; k++) if (R[q + k] !== S[o + k]) continue next; break; }
+    return h;
+  }
+  add() { // the row in this.f
+    const h = this._slot(this.H, this.u, 0), i = this.H[h]; if (i >= 0) return i;
+    const o = this.r.room(20); this.r.a.set(this.u, o); this.H[h] = this.n;
+    if (++this.n * 2 > this.H.length) { const H = new Int32Array(this.H.length * 2).fill(-1); for (let k = 0; k < this.n; k++) H[this._slot(H, this.r.a, k * 20)] = k; this.H = H; }
+    return this.n - 1;
+  }
+  texture() { // once, after the last row
+    const h = Math.max(1, Math.ceil(this.n / 409)), d = new Uint32Array(FW * h * 4); d.set(this.r.a.subarray(0, this.r.length)); this.H = this.r = null;
+    const t = new THREE.DataTexture(new Float32Array(d.buffer), FW, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; // nearest, no mipmaps
+    return t;
+  }
+}
+export const FLOAT_ROWS = `attribute uint aRow; uniform highp sampler2D tFacRow;
+vec4 facRow(int k) { int i = int(aRow); return texelFetch(tFacRow, ivec2((i % 409) * 5 + k, i / 409), 0); }`;
+export function octNormals(N, n) { // floats xyz -> two 16-bit values, read back by packNormal()
+  const D = new Int16Array(n * 2);
+  for (let i = 0, q = 0; i < n * 2; i += 2, q += 3) {
+    const a = N[q], b = N[q + 1], c = N[q + 2], t = 32767 / (Math.abs(a) + Math.abs(b) + Math.abs(c) || 1); let u = a * t, v = b * t;
+    if (c < 0) { const w = u; u = (32767 - Math.abs(v)) * (u < 0 ? -1 : 1); v = (32767 - Math.abs(w)) * (v < 0 ? -1 : 1); }
+    D[i] = Math.round(u); D[i + 1] = Math.round(v);
+  }
+  return new THREE.BufferAttribute(D, 2);
+}
+
 // vertex shader side: PACK_PARS after <common>, packVertex() on the whole source, packU16() for a stored 16-bit value
 export const PACK_PARS = `
   attribute float aLow; attribute vec2 aRow; uniform highp usampler2D tRow;
   float packU16(float v) { return v < 0.0 ? v + 65536.0 : v; }
   uvec4 packRow(int i) { return texelFetch(tRow, ivec2(i % ${W}, i / ${W}), 0); }
   vec2 packHalves(uint v) { return vec2(float(v & 65535u), float(v >> 16)); }`;
-export const packVertex = (vs) => vs
+export const packNormal = (vs) => vs
   .replace('#include <beginnormal_vertex>', `vec2 pkO = vec2(normal.xy) / 32767.0;
     vec3 objectNormal = vec3(pkO, 1.0 - abs(pkO.x) - abs(pkO.y)); float pkT = max(-objectNormal.z, 0.0);
-    objectNormal.xy += vec2(objectNormal.x >= 0.0 ? -pkT : pkT, objectNormal.y >= 0.0 ? -pkT : pkT); objectNormal = normalize(objectNormal);`)
+    objectNormal.xy += vec2(objectNormal.x >= 0.0 ? -pkT : pkT, objectNormal.y >= 0.0 ? -pkT : pkT); objectNormal = normalize(objectNormal);`);
+export const packVertex = (vs) => packNormal(vs)
   .replace('#include <begin_vertex>', `int pkL = int(aLow + 0.5);
     vec3 transformed = vec3(position) + (vec3(float(pkL & 31), float((pkL >> 5) & 31), float((pkL >> 10) & 31)) - 16.0) / 32.0;`);

@@ -10,6 +10,7 @@ import { nightK, dnTime } from '../render/daynight.js'; // (daynight)
 import { glassMirrorShared, GLSL_GLASS_MIRROR_DECL } from '../render/glassmirror.js'; // (render r-refl) player / web / near peds in the glass
 import * as THREE from 'three';
 import { GrowBuf } from './growbuf.js';
+import { FloatRows, FLOAT_ROWS, octNormals, packNormal } from './pack.js';
 import { cityLights } from '../render/citylights.js'; // (night) shop fronts light the sidewalk
 
 export const STYLE = { BLANK: 0, PUNCHED: 1, CURTAIN: 2, RIBBON: 3, DECO: 4, PARTY: 5, ARCH: 6 }; // ARCH: Chrysler-like crown tier (skyline)
@@ -218,10 +219,12 @@ export function findLitWindowRun(x, z, R = 120, y0 = 6, y1 = 30, minN = 2) {
   }
   return best;
 }
+// (GalStrike memory) the 19 values a wall's corners share (aF, aS, aW, aX, tint) live once in a table: 28 bytes a vertex, not 108
+export const facRows = new FloatRows(), facRowTex = { value: null }; // facRowTex: made once the last facade is built (city.js)
 export class FacadeBuilder {
   constructor() {
-    this.pos = new GrowBuf(); this.nrm = new GrowBuf(); this.uv = new GrowBuf(); this.aF = new GrowBuf(); this.aS = new GrowBuf();
-    this.aW = new GrowBuf(); this.aX = new GrowBuf(); this.tint = new GrowBuf(); this.idx = new GrowBuf(Uint32Array); this.n = 0;
+    this.pos = new GrowBuf(); this.nrm = new GrowBuf(); this.uv = new GrowBuf(); this.row = new GrowBuf(Uint32Array);
+    this.idx = new GrowBuf(Uint32Array); this.n = 0;
   }
   // p: {floorH,bayW,winW,winH, layer, base, seed, gH, style, margin, resid, lintel, glass, tint:[r,g,b], baseY, topY}
   quad(corner, T, W, y0, y1, N, p, style, gH, uOff = 0) {
@@ -238,16 +241,16 @@ export class FacadeBuilder {
     this.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
     this.n += 4;
   }
-  // (load) k vertices with the same attributes: read p once, write k times
+  // (load) k vertices with the same attributes: read p once, one row number written k times
   pushAttrs(p, style, gH, W, k = 1) {
-    this.rep(this.aF, k, p.floorH ?? 3.3, p.bayW ?? 2.4, p.winW ?? 0.5, p.winH ?? 0.55);
-    this.rep(this.aS, k, (p.layer ?? 0) + 16 * (p.base ?? 3) + 256 * Math.max(0, Math.min(2000, Math.round(p.tierY ?? 0))), p.seed ?? 0, gH, style); // (skyline r12) + tier base height (setback contact shade)
-    this.rep(this.aW, k, W, p.topY ?? 100, p.baseY ?? 0, p.margin ?? 0.6);
-    this.rep(this.aX, k, p.resid ?? 0, p.lintel ?? 0, p.glass ?? 0, p.depth ?? 0.22);
-    const t = p.tint, r = t ? t[0] : 1, g = t ? t[1] : 1, b = t ? t[2] : 1, o = this.tint.room(3 * k), A = this.tint.a;
-    for (let i = o; i < o + 3 * k; i += 3) { A[i] = r; A[i + 1] = g; A[i + 2] = b; }
+    const F = facRows.f, t = p.tint;
+    F[0] = p.floorH ?? 3.3; F[1] = p.bayW ?? 2.4; F[2] = p.winW ?? 0.5; F[3] = p.winH ?? 0.55;
+    F[4] = (p.layer ?? 0) + 16 * (p.base ?? 3) + 256 * Math.max(0, Math.min(2000, Math.round(p.tierY ?? 0))); F[5] = p.seed ?? 0; F[6] = gH; F[7] = style; // (skyline r12) + tier base height (setback contact shade)
+    F[8] = W; F[9] = p.topY ?? 100; F[10] = p.baseY ?? 0; F[11] = p.margin ?? 0.6;
+    F[12] = p.resid ?? 0; F[13] = p.lintel ?? 0; F[14] = p.glass ?? 0; F[15] = p.depth ?? 0.22;
+    F[16] = t ? t[0] : 1; F[17] = t ? t[1] : 1; F[18] = t ? t[2] : 1;
+    const id = facRows.add(), o = this.row.room(k), A = this.row.a; for (let i = o; i < o + k; i++) A[i] = id;
   }
-  rep(B, k, a, b, c, d) { const o = B.room(4 * k), A = B.a; for (let i = o; i < o + 4 * k; i += 4) { A[i] = a; A[i + 1] = b; A[i + 2] = c; A[i + 3] = d; } }
   horiz(x0, z0, x1, z1, y, p, down = false) {
     const b = this.n;
     const c = down ? [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] : [[x0, z1], [x1, z1], [x1, z0], [x0, z0]];
@@ -345,13 +348,9 @@ export class FacadeBuilder {
     const g = new THREE.BufferGeometry();
     const A = (b, k) => new THREE.BufferAttribute(b.take(), k);
     g.setAttribute('position', A(this.pos, 3));
-    g.setAttribute('normal', A(this.nrm, 3));
+    g.setAttribute('normal', octNormals(this.nrm.a, this.n));
     g.setAttribute('uv', A(this.uv, 2));
-    g.setAttribute('aF', A(this.aF, 4));
-    g.setAttribute('aS', A(this.aS, 4));
-    g.setAttribute('aW', A(this.aW, 4));
-    g.setAttribute('aX', A(this.aX, 4));
-    g.setAttribute('aTint', A(this.tint, 3));
+    g.setAttribute('aRow', A(this.row, 1));
     const ix = this.idx.take();
     g.setIndex(this.n > 65535 ? new THREE.BufferAttribute(ix, 1) : new THREE.BufferAttribute(Uint16Array.from(ix), 1));
     g.computeBoundingSphere();
@@ -361,12 +360,12 @@ export class FacadeBuilder {
 }
 
 const VERT_DECL = /* glsl */`
-attribute vec4 aF; attribute vec4 aS; attribute vec4 aW; attribute vec4 aX; attribute vec3 aTint;
+${FLOAT_ROWS}
 varying vec2 vFac; flat varying vec4 vF; flat varying vec4 vS; flat varying vec4 vW; flat varying vec4 vX; flat varying vec3 vTint;
 varying vec3 vWPos; varying vec3 vWN;
 `;
 const VERT_MAIN = /* glsl */`
-vFac = uv; vF = aF; vS = aS; vW = aW; vX = aX; vTint = aTint;
+vFac = uv; vF = facRow(0); vS = facRow(1); vW = facRow(2); vX = facRow(3); vTint = facRow(4).rgb;
 vec4 fwp = modelMatrix * vec4(transformed, 1.0);
 vWPos = fwp.xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);
 `;
@@ -1515,6 +1514,7 @@ export function createFacadeMaterial(T) {
     tSigns: { value: T.signs }, tNoise: { value: T.noise }, uInteriorGain: { value: 0.5 }, uShopGain: { value: 0.7 },
     uNightK: nightK, uDnTime: dnTime, // (daynight) shared night factor + clock (src/render/daynight.js)
     ...floodU, // (night) crown floodlights
+    tFacRow: facRowTex,
     ...glassMirrorShared, // (render r-refl)
   };
   mat.userData.uniforms = uniforms;
@@ -1523,7 +1523,7 @@ export function createFacadeMaterial(T) {
   mat.userData.noSSR = true;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
-    sh.vertexShader = sh.vertexShader
+    sh.vertexShader = packNormal(sh.vertexShader)
       .replace('#include <common>', '#include <common>\n' + VERT_DECL)
       .replace('#include <fog_vertex>', '#include <fog_vertex>\n' + VERT_MAIN);
     sh.fragmentShader = sh.fragmentShader
@@ -1594,7 +1594,7 @@ export function createFacadeMaterial(T) {
       }
       #endif`);
   };
-  mat.customProgramCacheKey = () => 'city-facade-v19-night'; // (render r-refl) v18: glass mirror
+  mat.customProgramCacheKey = () => 'city-facade-v20-night'; // (render r-refl) v18: glass mirror
   return mat;
 }
 // (night) a variant of the facade material sharing its uniforms / shader but with extra defines, e.g. NO_CITYLIGHT for
