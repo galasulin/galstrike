@@ -25,7 +25,7 @@ import { batchTiles } from './tilebatch.js'; // (perf)
 import { GrowBuf } from './growbuf.js';
 import { packVerts, RowTable, PACK_PARS, packVertex } from './pack.js';
 import { smallPiece } from '../render/quality.js';
-const SMALL = smallPiece(); // (GalStrike) phone tier: smaller pieces are not built (their collision stays)
+const SMALL = smallPiece(); // (GalStrike) phone tier: smaller pieces are not built, nor is their collision (phonesolids.js)
 import { loadImageRetry } from './textures.js'; // retrying loader (ERR_INSUFFICIENT_RESOURCES must not abort the city)
 
 const TILE = 256;

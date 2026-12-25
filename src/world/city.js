@@ -20,6 +20,7 @@ import { buildHero } from './hero.js';
 import { detailColors, detailRows } from './geom.js';
 import { generateBuildings, createDetailMaterial, dressSquares } from './buildings.js'; // (layout2 r4) dressSquares
 import { buildGround, terrainHeight, PIERS } from './ground.js';
+import { loadPhoneMask, applyPhoneMask } from './phonesolids.js';
 import { CollisionGrid, makeQueries, collisionDebugLines, fitInstancedSolids } from './collision.js';
 import { addPropAnchors, createGeoDebug } from './zippoints.js';
 import { buildProps } from './props.js';
@@ -40,6 +41,7 @@ export async function buildCity({ scene, renderer }) {
   const boot = globalThis.__boot; // loading screen (index.html): each stage label paints before its (blocking) work starts
   const TT = [], tick = async (n, next) => { TT.push(n + ' ' + (performance.now() - t0).toFixed(0)); if (next) await boot?.stage(next); };
   await boot?.stage('gen'); // (load) the layout needs no texture: it runs while they download (prefetch.js)
+  const phoneMask = loadPhoneMask();
   const blocks = buildBlocks();
   // hero tower for the `wall` shot (ref 2) on the park-facing block east of the avenue at x=250
   const HERO_RECT = { x0: 266, z0: -620, x1: 300, z1: -580 };
@@ -72,6 +74,7 @@ export async function buildCity({ scene, renderer }) {
   const rooftops = await buildRooftops({ scene: root, gen, facadeMat, T, renderer, extraRoofs: [{ rect: heroRect, H: 96 }] }); // rooftops: roof skins, penthouses, clutter (writes into the tile builders)
   TT.push('rooftops ' + (performance.now() - t0).toFixed(0));
   const signage = buildSignage({ scene: root, gen }); TT.push('signage ' + (performance.now() - t0).toFixed(0)); // billboards: rooftop billboards, wall ads, blade signs, LED corners (steel -> detail tiles)
+  const nSolidsBuilt = gen.solids.count; // buildings, roofs and signs
   const tileMeshes = [];
   // (perf) the far-LOD tiles are grouped into 2x2 super-tiles (tilebatch.js): one draw per super-tile while all its
   // tiles are far (the far cascades drew ~180 facadeLod tiles). Same per-tile show / hide -> no visible change. Facade /
@@ -191,7 +194,8 @@ export async function buildCity({ scene, renderer }) {
   } });
   const tFit2 = performance.now();
   trees.addSolids?.(gen.solids); // (veg r1) trunk collision (after the refit: it culls solids inside prop footprints)
-  const grid = new CollisionGrid(gen.solids, 24); gen.solids.release(); // (GalStrike perf) the grid has its own typed copy
+  applyPhoneMask(gen.solids, nSolidsBuilt, await phoneMask);
+  const grid = new CollisionGrid(gen.solids, 24); gen.solids.release(); grid.built = nSolidsBuilt; grid.boxSum = gen.solids.boxSum; // (GalStrike perf) the grid has its own typed copy
   const zips = gen.zips.finalize(grid);
   const { groundHeight, raycast, surfaceAt } = makeQueries(grid, terrainHeight);
   const geoDebug = createGeoDebug(root, grid, zips, collisionDebugLines);
