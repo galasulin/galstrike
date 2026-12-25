@@ -101,8 +101,25 @@ export class FloatRows {
     return t;
   }
 }
-export const FLOAT_ROWS = `attribute uint aRow; uniform highp sampler2D tFacRow;
-vec4 facRow(int k) { int i = int(aRow); return texelFetch(tFacRow, ivec2((i % 409) * 5 + k, i / 409), 0); }`;
+export const FLOAT_ROWS = `#ifdef FAC_ATTRS
+attribute vec4 aF; attribute vec4 aS; attribute vec4 aW; attribute vec4 aX; attribute vec3 aTint;
+vec4 facRow(int k) { return k == 0 ? aF : k == 1 ? aS : k == 2 ? aW : k == 3 ? aX : vec4(aTint, 0.0); }
+#else
+attribute uint aRow; uniform highp sampler2D tFacRow;
+vec4 facRow(int k) { int i = int(aRow); return texelFetch(tFacRow, ivec2((i % 409) * 5 + k, i / 409), 0); }
+#endif`;
+// The facades read their table with a 17th texture unit, in the vertex stage. A GPU without one gets the 19 values at every corner
+// again (define FAC_ATTRS). WebGL 2 promises 16 vertex and 32 combined units, so this is only a safety net
+export const facTable = { on: true };
+export const pickFacTable = (vertexUnits, combinedUnits) => (facTable.on = vertexUnits >= 1 && combinedUnits >= 17);
+export function rowAttributes(g, table, ids) { // row numbers -> the values themselves
+  const R = new Float32Array(table.r.a.buffer);
+  for (const [name, o, k] of [['aF', 0, 4], ['aS', 4, 4], ['aW', 8, 4], ['aX', 12, 4], ['aTint', 16, 3]]) {
+    const D = new Float32Array(ids.length * k);
+    for (let i = 0, w = 0; i < ids.length; i++) for (let j = 0, q = ids[i] * 20 + o; j < k; j++) D[w++] = R[q + j];
+    g.setAttribute(name, new THREE.BufferAttribute(D, k));
+  }
+}
 export function octNormals(N, n) { // floats xyz -> two 16-bit values, read back by packNormal()
   const D = new Int16Array(n * 2);
   for (let i = 0, q = 0; i < n * 2; i += 2, q += 3) {

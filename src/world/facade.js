@@ -10,7 +10,7 @@ import { nightK, dnTime } from '../render/daynight.js'; // (daynight)
 import { glassMirrorShared, GLSL_GLASS_MIRROR_DECL } from '../render/glassmirror.js'; // (render r-refl) player / web / near peds in the glass
 import * as THREE from 'three';
 import { GrowBuf } from './growbuf.js';
-import { FloatRows, FLOAT_ROWS, octNormals, packNormal } from './pack.js';
+import { FloatRows, FLOAT_ROWS, facTable, rowAttributes, octNormals, packNormal } from './pack.js';
 import { cityLights } from '../render/citylights.js'; // (night) shop fronts light the sidewalk
 
 export const STYLE = { BLANK: 0, PUNCHED: 1, CURTAIN: 2, RIBBON: 3, DECO: 4, PARTY: 5, ARCH: 6 }; // ARCH: Chrysler-like crown tier (skyline)
@@ -350,7 +350,7 @@ export class FacadeBuilder {
     g.setAttribute('position', A(this.pos, 3));
     g.setAttribute('normal', octNormals(this.nrm.a, this.n));
     g.setAttribute('uv', A(this.uv, 2));
-    g.setAttribute('aRow', A(this.row, 1));
+    if (facTable.on) g.setAttribute('aRow', A(this.row, 1)); else rowAttributes(g, facRows, this.row.take());
     const ix = this.idx.take();
     g.setIndex(this.n > 65535 ? new THREE.BufferAttribute(ix, 1) : new THREE.BufferAttribute(Uint16Array.from(ix), 1));
     g.computeBoundingSphere();
@@ -1509,6 +1509,7 @@ Surf facade() {
 export function createFacadeMaterial(T) {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0 });
   if (T.detailLayer >= 0) mat.defines.FAC_DETAIL_LAYER = T.detailLayer;
+  if (!facTable.on) mat.defines.FAC_ATTRS = '';
   const uniforms = {
     tWallC: { value: T.wallsCol }, tWallN: { value: T.wallsNrm }, tWallH: { value: T.wallsHao }, tDetail: { value: T.detailNrm }, tInterior: { value: T.interiors },
     tSigns: { value: T.signs }, tNoise: { value: T.noise }, uInteriorGain: { value: 0.5 }, uShopGain: { value: 0.7 },
