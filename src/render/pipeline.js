@@ -20,11 +20,12 @@ import { N8AOPostPass } from 'n8ao';
 import { FSPass, makeRT, GLSL_DEPTH, GLSL_COLOR, halton } from './common.js';
 import { GLSL_SKY_COMMON } from './sky.js';
 import { GpuProfiler } from './profiler.js';
+import { phoneFar } from './quality.js';
 import { cityLights, cityLightsShared, cityLightsGLSL, CL_SLOTS } from './citylights.js'; // (night) local city lights: lit haze
 import { createGlassMirror } from './glassmirror.js'; // (render r-refl) player / cars / peds mirrored in facade glass
 
 export function createPipeline({ renderer, scene, camera, lighting }) {
-  const Q = lighting.quality;
+  const Q = lighting.quality, PF = phoneFar();
   const reversed = !!renderer.capabilities.reversedDepthBuffer;
   const params = new URLSearchParams(location.search);
   const prof = new GpuProfiler(renderer, params.has('prof'));
@@ -686,7 +687,8 @@ void main() {
   // softly so far silhouettes never vanish into a uniform white wall (critic: 'milky at 500 m', 'flat white band')
   od *= mix(0.45, 1.3, smoothstep(150.0, 2600.0, dist)); // (lighting2 r2) 0.3 -> 0.45: street-level haze down the avenues
   od = od / (1.0 + od * 0.22);
-  vec3 T = exp(-od * vec3(0.86, 1.0, 1.16));
+  vec3 T = exp(-od * vec3(0.86, 1.0, 1.16));${PF ? `
+  float pf = smoothstep(${(PF * 0.35).toFixed(1)}, ${(PF * 0.97).toFixed(1)}, dist); T *= 1.0 - pf * pf; // phones: closed before the camera's far plane` : ''}
   // (foundation agent) the horizon skirt (water.js, ~140 km) is fully in-scattered even for level rays from altitude,
   // where the height-falloff optical depth stays small -> no dark line on the geometric horizon
   T *= 1.0 - smoothstep(25000.0, 60000.0, dist);
@@ -695,7 +697,8 @@ void main() {
   // without a darker seam at the horizon (the tint only deepens the near/mid-distance haze)
   // (round 4) converge later: the near / mid distance keeps the blue-grey tinted in-scatter (graded aerial perspective
   // instead of a milky-white wall), only the far hinterland / horizon skirt melts into the horizon sky
-  fogC = mix(fogC, skyLUT(normalize(vec3(dir.x, 0.012, dir.z))), smoothstep(9000.0, 45000.0, dist));
+  fogC = mix(fogC, skyLUT(normalize(vec3(dir.x, 0.012, dir.z))), smoothstep(9000.0, 45000.0, dist));${PF ? `
+  fogC = mix(fogC, skyLUT(normalize(vec3(dir.x, max(dir.y, 0.012), dir.z))), pf); // and it melts into the sky behind it` : ''}
   if (uNightFog > 0.0) fogC = mix(fogC, uNightMid, uNightFog * smoothstep(120.0, 350.0, dist) * (1.0 - smoothstep(900.0, 2200.0, dist))); // (night r6) moonlit blue atmosphere in the 150-900 m band (rooftop_haze ref), purple light-pollution haze beyond
   col = col * T + fogC * (1.0 - T);
   if (uShaftOn > 0.5) col += upsampleShafts(vUv, dist);

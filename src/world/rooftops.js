@@ -24,7 +24,7 @@ import { GY } from './ground.js';
 import { batchTiles } from './tilebatch.js'; // (perf)
 import { GrowBuf } from './growbuf.js';
 import { packVerts, RowTable, PACK_PARS, packVertex } from './pack.js';
-import { smallPiece } from '../render/quality.js';
+import { smallPiece, phoneNum } from '../render/quality.js';
 const SMALL = smallPiece(); // (GalStrike) phone tier: smaller pieces are not built, nor is their collision (phonesolids.js)
 import { loadImageRetry } from './textures.js'; // retrying loader (ERR_INSUFFICIENT_RESOURCES must not abort the city)
 
@@ -2298,6 +2298,7 @@ export async function buildRooftops({ scene, gen, facadeMat, T, renderer, extraR
   if (typeof window !== 'undefined') window.__roofAt = (x, z) => gen.buildings.filter(b => b.masses?.some(m => x >= m.x0 && x <= m.x1 && z >= m.z0 && z <= m.z1))
     .map(b => ({ type: b.A.type, H: b.H, lot: [b.lot.x0, b.lot.z0, b.lot.x1, b.lot.z1].map(Math.round), sides: b.lot.sides,
       masses: b.masses.map(m => [m.x0, m.z0, m.x1, m.z1, m.y0, m.y1, m.parapet, m.crown ? 'C' : '', m.p?.layer].map(v => typeof v === 'number' ? +v.toFixed(1) : v)) }));
+  const FULL = phoneNum('plod', 230, 650); // as in city.js
   let fr = null, pm = null, sp = null; // (perf r2) roof tile pre-upload
   return {
     stats,
@@ -2311,11 +2312,11 @@ export async function buildRooftops({ scene, gen, facadeMat, T, renderer, extraR
       pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pm);
       for (const tm of meshes) {
         const d = Math.hypot(Math.max(0, Math.abs(p.x - tm.cx) - 128), Math.max(0, Math.abs(p.z - tm.cz) - 128));
-        const near = tm.near ? d < 690 : d < 650; tm.near = near;
+        const near = tm.near ? d < FULL + 40 : d < FULL; tm.near = near;
         rbB.setVisible(tm.i, near); rbB.setShadow(tm.i, d < 230); // (perf) batched tiles
-        if (!warmed && !near && !tm.warm && d < 850) { sp.center.set(tm.cx, 60, tm.cz); sp.radius = 200; if (fr.intersectsSphere(sp)) { if (rbB.warm(tm.i)) warmed = true; else tm.warm = true; } }
-        if (tm.ao) aoB.setVisible(tm.i, d < 520);
-        if (tm.sk) skB.setVisible(tm.i, d < 690);
+        if (!warmed && !near && !tm.warm && d < FULL + 200) { sp.center.set(tm.cx, 60, tm.cz); sp.radius = 200; if (fr.intersectsSphere(sp)) { if (rbB.warm(tm.i)) warmed = true; else tm.warm = true; } }
+        if (tm.ao) aoB.setVisible(tm.i, d < FULL * 0.8);
+        if (tm.sk) skB.setVisible(tm.i, d < FULL + 40);
       }
     },
   };

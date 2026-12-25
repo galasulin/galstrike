@@ -2,6 +2,7 @@
 // are repacked every time the camera moves a few metres (static props) or every frame (dynamic sets).
 import * as THREE from 'three';
 import { csmShared } from '../render/csm.js';
+import { phoneNum, phoneFar } from '../render/quality.js';
 import { perf2Off } from './tilebatch.js'; // (perf r2) A/B switch
 const NOWEDGE = perf2Off('nowedge');
 
@@ -48,7 +49,7 @@ export function applyLodFade(mat) {
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler();
 
-const GRIDS = new WeakMap();
+const GRIDS = new WeakMap(), PK = phoneNum('ppool', 0.5, 1);
 
 export class Pool {
   static sortF2B = !new URLSearchParams(location.search).has('nof2b'); static sortMax = 20000; // (perf r3) A/B: ?nof2b
@@ -58,6 +59,7 @@ export class Pool {
   // static: true -> all items are written once (no distance culling, no cap): far LODs that span the whole map.
   constructor(geo, mat, { max = 1024, near = 0, far = 400, castShadow = true, receiveShadow = true, extra = {}, color = false, name = '',
     fadeIn = 0, fadeOut = null, isStatic = false, shadowFar = null, smallCasters = false } = {}) {
+    if (PK !== 1) { near *= PK; far = Math.min(far * PK, phoneFar() || Infinity); fadeIn *= PK; if (fadeOut) fadeOut *= PK; shadowFar = (shadowFar ?? 160) * PK; } // phones: every level of detail ends sooner
     this.geo = geo; this.mat = mat; this.max = max; this.near = near; this.far = far;
     this.fadeIn = near > 0 ? fadeIn || Math.max(10, near * 0.08) : 0;
     this.fadeOut = fadeOut ?? Math.max(10, far * 0.08);

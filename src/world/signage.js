@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import * as LAY from './layout.js';
 const { district, mulberry32, streetsAt, SITES } = LAY;
 import { DP } from './buildings.js';
+import { phoneNum } from '../render/quality.js';
 import { LAYER } from './facade.js';
 import { OVERHANG } from './collision.js';
 import { AD_AVG_L, AD_AVG_P } from './ts_ads_meta.js';
@@ -24,7 +25,7 @@ import { adsTexture, signsTexture, signsGrid } from './adstex.js'; // (r3) share
 import { screenLightSet, uScrBoost, uScrKnee, uScrTop } from './screenlights.js'; // (night) LED screens / marquees as real lights
 
 const TEX = import.meta.env.BASE_URL + 'assets/city/tex/';
-const CELL = 512;
+const CELL = 512, ADS = phoneNum('pads', 300, 850), GHOST = phoneNum('pghost', 200, 520); // how far ads / ghost signs are drawn (m)
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 const OFF = Q.has('nosignage');
 
@@ -835,8 +836,8 @@ export function buildSignage({ scene, gen }) {
     update(cp) { // nearest-point cell distance: opaque ads to 850 m (cell edge; ~1.2 km to its far side), ghost paint dithers out 420-520 m, shadows < 120 m
       for (const e of list) {
         const dx = Math.max(0, e.x0 - cp.x, cp.x - (e.x0 + CELL)), dz = Math.max(0, e.z0 - cp.z, cp.z - (e.z0 + CELL)), dd = Math.hypot(dx, dz);
-        if (e.op) { e.op.visible = dd < 850; e.op.castShadow = dd < 120; }
-        if (e.gh) e.gh.visible = dd < 520;
+        if (e.op) { e.op.visible = dd < ADS; e.op.castShadow = dd < 120; }
+        if (e.gh) e.gh.visible = dd < GHOST;
       }
     },
   };

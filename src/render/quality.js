@@ -142,6 +142,10 @@ export async function liteModelTextures(root) {
   }));
 }
 const tune = (k, d) => { try { const v = parseFloat(new URLSearchParams(location.search).get(k)); return v >= 0 ? v : d; } catch (e) { return d; } }; // A/B measurements: ?dpr=0.7 ?pop=0
+// a number that only the phone tier changes (others keep the second value); on a phone the URL can set it: ?pfar=700
+export const phoneNum = (key, phone, other) => (isPhone() ? tune(key, phone) : other);
+// how far a phone sees (m): the haze closes there and the camera ends just behind it. 0 = no limit (every other tier)
+export const phoneFar = () => phoneNum('pfar', 900, 0);
 export const dprCap = () => tune('dpr', isLite() ? 1 : 1.5); // max device pixels per CSS pixel (before Settings > Render Scale)
 export const liteScale = (k) => tune('pop', isPhone() ? k * 0.5 : isLite() ? k : 1);
 
