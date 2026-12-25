@@ -78,7 +78,7 @@ export function createPipeline({ renderer, scene, camera, lighting }) {
   const maskMat = new THREE.MeshBasicMaterial({ colorWrite: false });
   const objPrev = new THREE.Matrix4(), objCur = new THREE.Matrix4(), objDelta = new THREE.Matrix4();
   let objHave = false;
-  const bloomDown = [], bloomUp = [];
+  const bloomDown = [], bloomUp = []; let aeDt = 0;
   function allocBloom() {
     bloomDown.forEach(r => r.dispose()); bloomUp.forEach(r => r.dispose());
     bloomDown.length = 0; bloomUp.length = 0;
@@ -1537,7 +1537,7 @@ void main() { vec4 t = texture(uSrc, vUv); vec3 c = uMode > 0.5 ? vec3(t.a - 1.0
 
     let pp = [postA, postB], ppi = 0;
     // --- DoF
-    if (dofState.aperture > 0.01) {
+    if (dofState.aperture > 0.01 && (Q.dof ?? true)) {
       prof.begin('dof');
       updateCoc(dofPre.uniforms, cam);
       dofPre.uniforms.uColor.value = cur.texture;
@@ -1558,7 +1558,7 @@ void main() { vec4 t = texture(uSrc, vUv); vec3 c = uMode > 0.5 ? vec3(t.a - 1.0
     }
 
     // --- motion blur
-    if (mbState.strength > 0.001 && (mbState.fade > 0.001 || mbState.velocity || mbState.angular)) {
+    if (mbState.strength > 0.001 && (Q.motionBlur ?? true) && (mbState.fade > 0.001 || mbState.velocity || mbState.angular)) {
       let pvp = prevViewProj;
       if (mbState.velocity || mbState.angular) {
         // synthetic previous camera: undo `velocity * (1/60)` translation and `angular * (1/60)` rotation
@@ -1592,9 +1592,12 @@ void main() { vec4 t = texture(uSrc, vUv); vec3 c = uMode > 0.5 ? vec3(t.a - 1.0
     }
 
     // --- bloom
+    // phones: no glow; the small copies are still what auto exposure measures, so they are made every 4th frame
+    const glow = Q.bloom ?? true, meter = glow || aeReset || frame % 4 === 1;
+    aeDt += dt;
     prof.begin('bloom');
     let src = cur.texture, sw = W, shh = H;
-    for (let i = 0; i < bloomDown.length; i++) {
+    if (meter) for (let i = 0; i < bloomDown.length; i++) {
       bloomDownPass.uniforms.uSrc.value = src;
       bloomDownPass.uniforms.uPx.value.set(1 / sw, 1 / shh);
       bloomDownPass.uniforms.uFirst.value = i === 0 ? 1 : 0;
@@ -1602,7 +1605,7 @@ void main() { vec4 t = texture(uSrc, vUv); vec3 c = uMode > 0.5 ? vec3(t.a - 1.0
       src = bloomDown[i].texture; sw = bloomDown[i].width; shh = bloomDown[i].height;
     }
     let up = bloomDown[bloomDown.length - 1];
-    for (let i = bloomDown.length - 2; i >= 0; i--) {
+    if (glow) for (let i = bloomDown.length - 2; i >= 0; i--) {
       bloomUpPass.uniforms.uSrc.value = up.texture;
       bloomUpPass.uniforms.uCur.value = bloomDown[i].texture;
       bloomUpPass.uniforms.uPx.value.set(1 / up.width, 1 / up.height);
@@ -1613,7 +1616,7 @@ void main() { vec4 t = texture(uSrc, vUv); vec3 c = uMode > 0.5 ? vec3(t.a - 1.0
     }
 
     // --- auto exposure
-    if (grade.autoExposure) {
+    if (grade.autoExposure && meter) {
       prof.begin('autoExposure');
       const u = aePass.uniforms;
       const prevT = aeRT[aeIdx], outT = aeRT[1 - aeIdx];
@@ -1621,7 +1624,7 @@ void main() { vec4 t = texture(uSrc, vUv); vec3 c = uMode > 0.5 ? vec3(t.a - 1.0
       u.uReset.value = aeReset ? 1 : 0; aeReset = false;
       // asymmetric speed can't be decided on the CPU without readback: use the mean of both (smooth, stable)
       const sp = 0.5 * (grade.aeSpeedUp + grade.aeSpeedDown);
-      u.uRate.value = 1 - Math.exp(-Math.max(dt, 1 / 240) * sp);
+      u.uRate.value = 1 - Math.exp(-Math.max(glow ? dt : aeDt, 1 / 240) * sp); aeDt = 0;
       aePass.render(renderer, outT);
       aeIdx = 1 - aeIdx;
     }
@@ -1631,10 +1634,10 @@ void main() { vec4 t = texture(uSrc, vUv); vec3 c = uMode > 0.5 ? vec3(t.a - 1.0
     {
       const u = final.uniforms;
       u.uColor.value = cur.texture; u.uBloom.value = up.texture;
-      u.uStreakSrc.value = bloomDown[0].texture; u.uStreakLo.value = bloomDown[Math.min(3, bloomDown.length - 1)].texture; u.uStreak.value = grade.streak * (lighting.nightHaze?.k ?? 0); // (night)
+      u.uStreakSrc.value = bloomDown[0].texture; u.uStreakLo.value = bloomDown[Math.min(3, bloomDown.length - 1)].texture; u.uStreak.value = (glow ? 1 : 0) * grade.streak * (lighting.nightHaze?.k ?? 0); // (night)
       u.uPx.value.set(1 / W, 1 / H);
       const td = lighting.tod || {};
-      u.uRain.value = td.rain ?? 0; u.uExposure.value = grade.exposure * (td.exposure ?? 1); u.uBloomStr.value = grade.bloom * (td.bloom ?? 1); u.uSat.value = grade.saturation;
+      u.uRain.value = td.rain ?? 0; u.uExposure.value = grade.exposure * (td.exposure ?? 1); u.uBloomStr.value = (glow ? 1 : 0) * grade.bloom * (td.bloom ?? 1); u.uSat.value = grade.saturation;
       u.uFlare.value = lens.onScreen ? grade.flare * (lighting.tod.sunK ?? 1) : 0; // (daynight) no sun flare once the sun has set u.uSunUv.value.copy(lens.sunUv);
       u.uSunCol.value.copy(sky.skyUniforms.uSunColor.value);
       u.uContrast.value = grade.contrast; u.uPivot.value = grade.pivot; u.uSatKnee.value = grade.satKnee; u.uVignette.value = grade.vignette; u.uCA.value = grade.ca;

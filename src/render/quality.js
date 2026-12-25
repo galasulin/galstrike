@@ -7,6 +7,7 @@ const PRESETS = {
     ao: false, aoHalfRes: true, aoQuality: 'Performance',
     cloudSteps: 8, cloudLightSteps: 2, envSize: 64,
     taa: true, bloomLevels: 4, dofTaps: 16, mbSamples: 6, sharpen: 0.25,
+    bloom: false, dof: false, motionBlur: false, // tone mapping only
     charShadow: 0, ssr: false, shafts: false, shaftSteps: 0,
     ssgi: false, wet: false,
   },
