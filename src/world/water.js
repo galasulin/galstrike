@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { G, distToShore, LAND_POLY } from './layout.js';
 import { FAR_LANDS } from './farshore.js';
+import { phoneNum } from '../render/quality.js';
 
 export const REFL_LAYER = 27;       // meshes the planar reflection renders besides the big shadow casters
 const BIG_LAYER = 28;               // render/csm.js BIG_CASTER_LAYER (tagged large casters: towers, walls, bridges)
@@ -256,7 +257,7 @@ function shoreMap() {
 }
 
 export function buildWater({ scene, T, renderer = null }) {
-  const mirror = renderer ? createMirror(renderer) : null;
+  const mirror = renderer && phoneNum('pmirror', 0, 1) ? createMirror(renderer) : null;
   let shore = null; try { shore = shoreMap(); } catch (e) { console.warn('[water] shore map', e); }
   const mat = createRiverMaterial(T, mirror, { shore });
   const WS = 300000;
