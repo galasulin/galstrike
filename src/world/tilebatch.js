@@ -103,7 +103,7 @@ export function batchTiles(geoms, material, name, o = {}, centers = []) {
   // appears cost 100-150 ms hitches while swinging. warm(i) uploads ONE of the tile's buffers per call through a hidden
   // helper mesh (empty draw range: three uploads a geometry's attributes when it projects a visible mesh; the GL buffer
   // is cached per BufferAttribute, so the real tile reuses it). Returns false once everything is uploaded.
-  const upG = new THREE.BufferGeometry(); upG.setDrawRange(0, 0);
+  const upG = new THREE.BufferGeometry(); upG.setDrawRange(0, 0); upG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)); upG.boundingSphere = new THREE.Sphere();
   const upM = new THREE.Mesh(upG, UPLOAD_MAT); upM.name = name + ' upload'; upM.frustumCulled = false; upM.visible = false;
   meshes.push(upM);
   const endWarm = () => { upM.visible = false; };
@@ -112,13 +112,13 @@ export function batchTiles(geoms, material, name, o = {}, centers = []) {
     warm(i) {
       const t = tile[i]; if (!t || NOWARM) return false;
       const g = t.m.geometry;
-      if (!t.wq) t.wq = [...Object.keys(g.attributes), g.index ? '#index' : null].filter(Boolean);
+      if (!t.wq) { const seen = new Set(); t.wq = Object.keys(g.attributes).filter(k => { const b = g.attributes[k].data ?? g.attributes[k]; return !seen.has(b) && seen.add(b); }); if (g.index) t.wq.push('#index'); } // packed attributes share one buffer
       if (!t.wq.length) return false;
       const k = t.wq.shift();
-      for (const n of Object.keys(upG.attributes)) upG.deleteAttribute(n);
+      upG.deleteAttribute('warm');
       upG.setIndex(null);
-      if (k === '#index') { upG.setAttribute('position', g.attributes.position); upG.setIndex(g.index); }
-      else upG.setAttribute(k === 'position' ? k : 'position', g.attributes[k]); // any name: only the buffer matters
+      if (k === '#index') upG.setIndex(g.index);
+      else upG.setAttribute('warm', g.attributes[k]); // no shader reads it (integers as 'position' are refused): only the buffer matters
       upM.visible = true;
       return true;
     },
