@@ -110,7 +110,7 @@ There is no install and no plugin. The project is also a demonstration of agenti
 - Night city: thousands of real local lights (street lamps, cars, shop windows), neon signs, light spilling from billboards and screens, and the city's light on the hero's suit.
 
 **Platform and performance**
-- Auto quality: on load the game reads the GPU name and picks a preset (low for integrated GPUs, medium for mid-range and APUs, high for dedicated GPUs). It re-checks on every load until a preset is chosen by hand.
+- Auto quality: on load the game reads the GPU name and the memory the browser reports. A computer with a strong GPU and 8 GB or more gets the full version, other computers get Lite mode. It re-checks on every load until a preset is chosen by hand.
 - Dynamic resolution: if frames stay slow for 2 seconds, internal resolution drops in 10% steps (down to 55%) and climbs back when there is headroom.
 - Shader warm-up: every program the game can draw is queued before the first frame, so materials do not stall the game the first time they come into view.
 - Smooth mouse look: raw, unaccelerated input (`unadjustedMovement`) plus a filter for the spurious pointer-lock spikes Chrome sometimes sends on Windows, and a *Smooth Camera* setting (off / low / medium / high) that eases the look.
@@ -118,7 +118,7 @@ There is no install and no plugin. The project is also a demonstration of agenti
 - GPUs with 16 fragment texture units (Chrome / Edge on Windows through ANGLE D3D11, Apple Metal) start the night-lighting shaders on the variant that fits, instead of failing the link and recompiling (shader stage 27 s → 18 s on an RTX 4060 laptop).
 - Gamepad support (Xbox / PlayStation standard mapping), including D-pad interact.
 - Touch and tablets: on-screen controls switch on with the first touch (floating joystick, drag-to-look, Swing, Jump, Zip, Boost, Dive and Parkour buttons, a context Use button near towers, a separate combat set). Pinch-zoom and scrolling are blocked, safe areas are respected, and the start screen works in both orientations, and a phone held upright gets a *rotate your device* hint once play starts. Desktop is untouched.
-- Lite mode for phones and tablets, on by default on touch-only devices: textures capped at 1024 px, render resolution capped at 1x instead of 1.5x, the Low preset and 40% lower crowd and traffic density. The city, missions and collision stay the same. Change it under Settings → Graphics.
+- Lite mode, on by default on tablets and on computers without a strong GPU: textures capped at 1024 px, render resolution capped at 1x instead of 1.5x, the Low preset and 40% lower crowd and traffic density. The city, missions and collision stay the same. Phones get a lighter tier of their own: smaller textures, no small wall and roof details, and fewer people and cars. Change it under Settings → Graphics.
 - Offline cache: after the first full load the game starts with no connection. In a local test the first visit transferred 87 MB and the second one no game files at all, with loading down from 45 s to 27 s. After a deploy only the files that changed are downloaded again.
 
 **Language, sound and setup**
@@ -256,7 +256,7 @@ npm run preview    # serve the build on http://127.0.0.1:4173
 | `?notitle` | Skip the start screen |
 | `?lang=he` · `?lang=en` | Force the interface language |
 | `?nodynres` | Turn off dynamic resolution |
-| `?lite=1` · `?lite=0` | Force Lite mode on or off |
+| `?lite=1` · `?lite=2` · `?lite=0` | Force Lite mode, the phone tier, or neither |
 | `?nosw` | Remove the offline cache and load from the network |
 | `?newgame` | Wipe the saved progress |
 | `?fresh` | Don't restore the last player position |

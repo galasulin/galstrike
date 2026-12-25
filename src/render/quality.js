@@ -58,16 +58,21 @@ export function gpuName(gl) {
 // VRAM), the facade texture arrays are half size, the render resolution is capped at 1x, the preset is 'low' and the
 // streets carry ~40 % fewer people and cars. Mobile browsers kill a tab that runs out of memory, so this is about
 // staying alive as much as about frame rate.
-//   auto (default): touch-only devices (coarse pointer and no mouse / trackpad); Settings > Graphics 'Lite mode' or
-//   ?lite=1 / ?lite=0 force it on or off
+//   auto (default): touch-only devices (coarse pointer and no mouse / trackpad) and most computers, see liteAuto; Settings >
+//   Graphics 'Lite mode' or ?lite=1 / ?lite=0 force it on or off
 const savedSettings = () => { try { return JSON.parse(localStorage.getItem('galstrike.save.v1') || 'null')?.settings || null; } catch (e) { return null; } };
 // Lite tiers: 0 = off, 1 = Lite, 2 = phone (a phone browser closes a tab at ~1.5-2 GB: no small wall / roof pieces, smaller
 // textures, fewer people and cars, short shadows)
 //   ?lite=0 / 1 / 2 or Settings > Graphics choose one; auto: phones -> 2, tablets -> 1 (2 with little memory), a computer
-//   with a mouse -> 0 (1 with 4 GB or less)
+//   with a mouse -> 1, or 0 when it reports 8 GB or more and has a strong GPU: high quality peaks at ~7 GB, and an 8 GB
+//   laptop reports the same deviceMemory as a 32 GB one. Browsers without deviceMemory (Firefox, Safari) get 1 too. Medium
+//   or High picked by hand (or with ?q=) keeps a computer with more than 4 GB out of Lite mode
 const touchOnly = () => { try { const mm = q => typeof matchMedia === 'function' && matchMedia(q).matches; return mm('(pointer: coarse)') && !mm('(any-pointer: fine)'); } catch (e) { return false; } };
-export function liteAuto({ touch = touchOnly(), mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency, side = Math.min(screen.width, screen.height), gpu = () => probeGpu() } = {}) {
-  if (!touch) return mem <= 4 ? 1 : 0; // deviceMemory: Chrome only; undefined elsewhere
+// a dedicated or otherwise strong GPU. Not: integrated ones (Intel UHD / Iris, Radeon Graphics, Vega 8), plain Apple M, small
+// laptop / office cards (GeForce MX, GT)
+export const strongGpu = (name) => /nvidia|geforce|quadro|radeon(\(tm\))? (rx|pro)\b|apple m\d+ (pro|max|ultra)|arc\(tm\) [ab]\d{3}/i.test(name) && !/geforce (mx|gt )|vega ([2-9]|1[01]) graphics/i.test(name);
+export function liteAuto({ touch = touchOnly(), mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency, side = Math.min(screen.width, screen.height), gpu = () => probeGpu(), manual = false } = {}) {
+  if (!touch) return mem <= 4 ? 1 : manual || (mem >= 8 && strongGpu(gpu())) ? 0 : 1; // deviceMemory: undefined outside Chromium
   if (side < 600 || mem <= 4 || cores <= 4) return 2;
   return /mali-(4|t|g[35]|g7[126])|adreno \(tm\) [3-6]\d\d|powervr/i.test(gpu()) ? 2 : 1;
 }
@@ -111,10 +116,10 @@ function liteLevel() {
   if (_lite !== null) return _lite;
   _lite = 0;
   try {
-    const p = new URLSearchParams(location.search).get('lite');
+    const q = new URLSearchParams(location.search), p = q.get('lite'), s = savedSettings();
     if (/^[012]$/.test(p ?? '')) return (_lite = +p);
-    const pref = savedSettings()?.lite;
-    _lite = Math.max(pref === 'phone' ? 2 : pref === 'on' ? 1 : pref === 'off' ? 0 : liteAuto(), tierCap() - 2);
+    const pref = s?.lite;
+    _lite = Math.max(pref === 'phone' ? 2 : pref === 'on' ? 1 : pref === 'off' ? 0 : liteAuto({ manual: /^(med|medium|high)$/.test(q.get('q') ?? (s?.qualityManual ? s.quality : '')) }), tierCap() - 2);
   } catch (e) { /* non-browser */ }
   return _lite;
 }
