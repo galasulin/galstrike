@@ -15,7 +15,7 @@ import { buildWetBands } from './water.js';
 import { landmarkReserves, buildStandalone, PLAZAS } from './landmarks.js';
 import { timesSquareReserves, buildTimesSquare, tsTrimTrees } from './timessq.js';
 import { loadCityTextures } from './textures.js';
-import { createFacadeMaterial, STYLE, LAYER } from './facade.js';
+import { createFacadeMaterial, facRows, facRowTex, STYLE, LAYER } from './facade.js';
 import { buildHero } from './hero.js';
 import { detailColors, detailRows } from './geom.js';
 import { generateBuildings, createDetailMaterial, dressSquares } from './buildings.js'; // (layout2 r4) dressSquares
@@ -101,6 +101,7 @@ export async function buildCity({ scene, renderer }) {
   buildPark({ scene: root, facadeMat, solids: gen.solids, zips: gen.zips, meadowDist, parkPaths: ground.parkPaths }); // park agent: Met-like museum + schist outcrops
   await tick('ground');
   const far = buildFarShore({ scene: root, facadeMat, solids: gen.solids });
+  facRowTex.value = facRows.texture(); // the far shores are the last facades
   await tick('far');
   const bridges = buildBridges({ scene: root, T, solids: gen.solids, zips: gen.zips, boxes: gen.boxes }); // foundation: East River bridges (bridges r1: + anchor boxes)
   await tick('bridges');
