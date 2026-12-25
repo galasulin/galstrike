@@ -3,7 +3,7 @@ const PRESETS = {
   // (GalStrike) the phone tier only: one step below 'low' (not in the quality setting, see isPhone)
   phone: {
     name: 'phone',
-    cascades: 2, shadowMapSize: 512, shadowFar: 160, splits: [0.1, 24, 160], shadowTaps: 5,
+    cascades: 1, shadowMapSize: 1024, shadowFar: 60, splits: [0.1, 60], shadowTaps: 5,
     ao: false, aoHalfRes: true, aoQuality: 'Performance',
     cloudSteps: 8, cloudLightSteps: 2, envSize: 64,
     taa: true, bloomLevels: 4, dofTaps: 16, mbSamples: 6, sharpen: 0.25,

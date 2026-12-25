@@ -185,7 +185,7 @@ export class CSM {
     this.lights = [];
     this.frame = 0;
     // update period per cascade (far cascades refresh less often; they are padded to cover staleness)
-    this.periods = [1, 2, 4, 8, 8].slice(0, this.N);
+    this.periods = this.N === 1 ? [2] : [1, 2, 4, 8, 8].slice(0, this.N); // phones: the only map, every other frame
     const radii = [1.6, 1.25, 1.1, 1.0, 1.0]; // (lighting2 r3) was 2.5/1.8/1.4/1.1: crisper street-scale shadow edges (TAA smooths the taps)
     for (let i = 0; i < this.N; i++) {
       const l = new THREE.DirectionalLight(0xffffff, i === 0 ? 1 : 0);
@@ -208,7 +208,7 @@ export class CSM {
     // (perf r2) shadow-only stand-ins (never drawn by the main camera: they live on SHADOW_PROXY_LAYER only) cast in
     // cascades >= 2; the far cascades see them only when also tagged BIG_CASTER_LAYER (tagCasters)
     if (quality.perf !== false) for (let i = 2; i < this.N; i++) this.lights[i].shadow.camera.layers.enable(i >= 3 ? BIG_CASTER_LAYER : SHADOW_PROXY_LAYER);
-    csmShared.proxyShadows = quality.perf !== false && !!renderer; // traffic.js: hi cars hand their far-cascade shadows to proxies
+    csmShared.proxyShadows = quality.perf !== false && !!renderer && this.N > 1; // traffic.js: hi cars hand their far-cascade shadows to proxies
     this._tagged = new WeakSet(); this._tagFrame = 0;
     // character cascade: must be added right after the cascades (shadow index N)
     this.charLight = null; this.focus = null; this.charRadius = 1.6;
@@ -421,6 +421,7 @@ export class CSM {
       const n = Math.max(this.splits[i], camera.near), f = Math.min(this.splits[i + 1], camera.far);
       let zc = (f + n) * 0.5 * (1 + k2), r;
       if (zc >= f) { zc = f; r = f * Math.sqrt(k2); } else r = Math.sqrt((zc - n) ** 2 + n * n * k2);
+      if (this.N === 1) r *= 1.06; // it is one frame old at times
       if (i >= 1) r *= [1, 1.06, 1.12, 1.15][i]; // padding for staggered updates
       r = Math.ceil(r);
       const center = this._c.copy(this._fwd).multiplyScalar(zc).add(camPos);
