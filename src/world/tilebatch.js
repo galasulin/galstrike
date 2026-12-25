@@ -13,6 +13,7 @@
 //   centers[i] = [cx, cz] of tile i;  b.meshes: add them to the scene;  b.setVisible(i, bool);  b.setShadow(i, bool)
 //   (geoms[] entries are consumed: set to null once merged)
 import * as THREE from 'three';
+import { placePacked } from './pack.js';
 
 // A/B switches: ?perf2off disables every round-2 change; ?nobatch / ?nowarm / ?noproxy / ?nowedge / ?nocrowdopt / ?noucache one each
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
@@ -24,7 +25,7 @@ const UPLOAD_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: 
 const sig = (g) => Object.keys(g.attributes).sort().map(k => k + g.attributes[k].itemSize + (g.attributes[k].normalized ? 'n' : '') + g.attributes[k].array.constructor.name).join(',') + (g.index ? '|i' : '');
 
 function mk(g, material, name, o) {
-  const m = new THREE.Mesh(g, material); m.name = name;
+  const m = new THREE.Mesh(g, material); m.name = name; placePacked(m);
   m.castShadow = !!o.castShadow; m.receiveShadow = !!o.receiveShadow;
   if (o.smallCasters) m.userData.smallCasters = true;
   if (o.renderOrder) m.renderOrder = o.renderOrder;

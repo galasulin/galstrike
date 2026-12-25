@@ -17,6 +17,7 @@ import { timesSquareReserves, buildTimesSquare, tsTrimTrees } from './timessq.js
 import { loadCityTextures } from './textures.js';
 import { createFacadeMaterial, STYLE, LAYER } from './facade.js';
 import { buildHero } from './hero.js';
+import { detailColors, detailRows } from './geom.js';
 import { generateBuildings, createDetailMaterial, dressSquares } from './buildings.js'; // (layout2 r4) dressSquares
 import { buildGround, terrainHeight, PIERS } from './ground.js';
 import { CollisionGrid, makeQueries, collisionDebugLines, fitInstancedSolids } from './collision.js';
@@ -85,6 +86,7 @@ export async function buildCity({ scene, renderer }) {
     // V8 heap limit here ('V8 javascript OOM (CALL_AND_RETRY_LAST)' at ~3.3 GB, every page crashed after [rooftops])
     t.fac = t.lod = t.det = null;
   }
+  detailRows.value = detailColors.texture();
   TT.push('tilebuild ' + (performance.now() - t0).toFixed(0));
   const ctr = tileMeshes.map(t => [t.cx, t.cz]);
   const facB = batchTiles(facG, facadeMat, 'facade', { castShadow: true, receiveShadow: true, merge: false }, ctr); // (perf) big: per tile

@@ -1,6 +1,7 @@
 // OWNER: city agent. Small immediate-mode mesh builder (positions/normals/colors/uv + optional per-vertex "part").
 import * as THREE from 'three';
 import { GrowBuf } from './growbuf.js';
+import { packVerts, RowTable } from './pack.js';
 
 const _m = new THREE.Matrix4();
 const _v = new THREE.Vector3();
@@ -104,6 +105,8 @@ export class MB {
 // largest block of memory in the game. 28 bytes a vertex instead of 48, packed as they are added: normals and linear
 // colours as normalised 16-bit integers; colour.a = part id (4 bits) + u (12 bits; the shader reads u for the timber staves).
 const s16 = (v) => Math.round((v < -1 ? -1 : v > 1 ? 1 : v) * 32767), u16 = (v) => Math.round((v < 0 ? 0 : v > 1 ? 1 : v) * 65535);
+// (GalStrike memory) 16 bytes a vertex once built (pack.js): the city uses ~8 K different detail colours, kept in one small table
+export const detailColors = new RowTable(), detailRows = { value: null }; // detailRows: the table's texture, made once every tile is built (city.js)
 export class DetailMB extends MB {
   constructor(big = false) { super(); // (load) big: a city tile, starts at ~1.1 MB, a quarter of what a typical tile ends with: two or three doublings instead of eleven
     this.p = new GrowBuf(Float32Array, big ? 98304 : 256); this.i = new GrowBuf(Uint32Array, big ? 61440 : 256);
@@ -127,12 +130,16 @@ export class DetailMB extends MB {
   quad(a, b, c, d) { const I = this.i, o = I.room(6), A = I.a; A[o] = a; A[o + 1] = b; A[o + 2] = c; A[o + 3] = a; A[o + 4] = c; A[o + 5] = d; }
   merge() { throw new Error('DetailMB: merge is not supported'); }
   build() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(this.p.takeAll(), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(this.n.takeAll(), 4, true));
-    g.setAttribute('color', new THREE.BufferAttribute(this.c.takeAll(), 4, true));
+    const n = this.v, C = this.c.a, A = new Uint16Array(n), B = new Uint16Array(n);
+    let c0 = -1, c1 = -1, c2 = -1, id = 0;
+    for (let i = 0, q = 0; i < n; i++, q += 4) {
+      if (C[q] !== c0 || C[q + 1] !== c1 || C[q + 2] !== c2) { c0 = C[q]; c1 = C[q + 1]; c2 = C[q + 2]; id = detailColors.of((c0 | c1 << 16) >>> 0, c2, 0); }
+      A[i] = id; B[i] = C[q + 3];
+    }
+    if (detailColors.n > 65536) throw new Error('DetailMB: more than 65536 colours');
+    this.c = null;
+    const g = packVerts(this.p.a, this.n.a, n, A, B); this.p = this.n = null;
     const ix = this.i.takeAll(); g.setIndex(new THREE.BufferAttribute(this.v > 65535 ? ix : Uint16Array.from(ix), 1));
-    g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }
 }

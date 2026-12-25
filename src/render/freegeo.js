@@ -21,8 +21,9 @@ export function releaseAfterUpload(root) {
     if (!g.boundingBox) g.computeBoundingBox();
     // csm.js (_collectBig) reads the vertices of casters wider than 512 m, possibly long after the first upload: those keep
     // their positions (measured in the mesh's own frame, with a margin for rotation)
-    const bb = g.boundingBox, wide = Math.hypot(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) > 500;
-    for (const a of [...Object.values(g.attributes), g.index]) {
+    const bb = g.boundingBox, wide = Math.hypot(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) > 500 && !g.userData.packed; // packed (world/pack.js): one city tile, never that wide
+    for (let a of [...Object.values(g.attributes), g.index]) {
+      if (g.userData.packed && a?.isInterleavedBufferAttribute) a = a.data;
       if (wide && a === g.attributes.position) { keep.add(a); continue; }
       if (!a || seen.has(a) || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute || a.usage !== THREE.StaticDrawUsage || !(a.array?.byteLength >= MIN_BYTES)) continue;
       seen.add(a); if (CITY.test(o.name)) own.add(a); bytes += a.array.byteLength; a.onUpload(drop);

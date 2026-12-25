@@ -23,6 +23,7 @@ import { RoofPlants, PLANT } from './roofplants.js'; // (veg r1) leaf-card shrub
 import { GY } from './ground.js';
 import { batchTiles } from './tilebatch.js'; // (perf)
 import { GrowBuf } from './growbuf.js';
+import { packVerts, RowTable, PACK_PARS, packVertex } from './pack.js';
 import { loadImageRetry } from './textures.js'; // retrying loader (ERR_INSUFFICIENT_RESOURCES must not abort the city)
 
 const TILE = 256;
@@ -71,20 +72,20 @@ function arrayTex(im, srgbSpace, aniso) {
   return t;
 }
 
-function createRoofMaterial(tc, tn, noise, uE) {
+function createRoofMaterial(tc, tn, noise, uE, uRow) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
-  const uni = { tRoofC: { value: tc }, tRoofN: { value: tn }, tNoiseR: { value: noise }, tRoofE: uE };
+  const uni = { tRoofC: { value: tc }, tRoofN: { value: tn }, tNoiseR: { value: noise }, tRoofE: uE, tRow: uRow };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uni);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec2 aE; uniform highp sampler2D tRoofE; varying vec2 vRUv; flat varying vec4 vM; flat varying vec4 vE; varying vec3 vRWP; varying vec3 vRWN;
+    sh.vertexShader = packVertex(sh.vertexShader).replace('#include <common>', `#include <common>${PACK_PARS}
+      uniform highp sampler2D tRoofE; varying vec2 vRUv; flat varying vec4 vM; flat varying vec4 vE; varying vec3 vRWP; varying vec3 vRWN;
       const float CELL_M[${CELL_M.length}] = float[${CELL_M.length}](${CELL_M.map(v => v.toFixed(2)).join(', ')});`)
-      .replace('#include <color_vertex>', `#include <color_vertex>
-      vColor = vec4(color.rgb * ${COL_MAX.toFixed(1)}, 1.0); // see RB`)
+      .replace('#include <color_vertex>', `uvec4 pkR = packRow(int(packU16(aRow.x) + packU16(aRow.y) * 65536.0 + 0.5)); vec2 pkB = packHalves(pkR.y);
+      vColor = vec4(vec3(packHalves(pkR.x), pkB.x) / 65535.0 * ${COL_MAX.toFixed(1)}, 1.0); // see RB`)
       .replace('#include <fog_vertex>', `#include <fog_vertex>
-      float pk = floor(color.a * 65535.0 + 0.5), pc = floor(pk / 512.0), pr = pk - pc * 512.0, pw = step(256.0, pr);
+      float pk = pkB.y, pc = floor(pk / 512.0), pr = pk - pc * 512.0, pw = step(256.0, pr);
       vM = vec4(pc - 1.0, 1.0 / CELL_M[int(max(pc - 1.0, 0.0) + 0.5)], (pr - pw * 256.0) / 100.0, pw);
-      int ei = int(aE.x + aE.y * 65536.0 + 0.5);
+      int ei = int(pkR.z);
       vRUv = uv; vE = texelFetch(tRoofE, ivec2(ei % ${E_W}, ei / ${E_W}), 0); vRWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vRWN = normalize(mat3(modelMatrix) * objectNormal);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform highp sampler2DArray tRoofC; uniform highp sampler2DArray tRoofN; uniform sampler2D tNoiseR;
@@ -197,7 +198,7 @@ function createRoofMaterial(tc, tn, noise, uE) {
         vec3 nw = normalize(Tw * rN.x + Bw * rN.y + Nw * rN.z);
         if (rN.z < 0.9999) normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz); }`);
   };
-  mat.customProgramCacheKey = () => 'city-rooftops-v10';
+  mat.customProgramCacheKey = () => 'city-rooftops-v11';
   return mat;
 }
 
@@ -240,8 +241,9 @@ class ETable {
 // (8 bits). M's texture scale is not stored: it is always 1 / CELL_M[cell]. uv stays float (the shader hashes it).
 const COL_MAX = 4;
 const n16 = (v) => Math.round((v < -1 ? -1 : v > 1 ? 1 : v) * 32767), c16 = (v) => Math.round((v < 0 ? 0 : v > COL_MAX ? COL_MAX : v) / COL_MAX * 65535);
+// (GalStrike memory) build() packs that to 24 bytes (pack.js + float uv): colour, M and E's number become one row of a shared table
 class RB {
-  constructor(et) { this.et = et; const V = 4096; /* (load) starts big: fewer copies while it grows */ this.p = new GrowBuf(Float32Array, V * 3); this.n = new GrowBuf(Int16Array, V * 4); this.uv = new GrowBuf(Float32Array, V * 2); this.c = new GrowBuf(Uint16Array, V * 4); this.e = new GrowBuf(Uint16Array, V * 2); this.i = new GrowBuf(Uint32Array, V * 2); this.v = 0; }
+  constructor(et, rows) { this.et = et; this.rows = rows; const V = 4096; /* (load) starts big: fewer copies while it grows */ this.p = new GrowBuf(Float32Array, V * 3); this.n = new GrowBuf(Int16Array, V * 4); this.uv = new GrowBuf(Float32Array, V * 2); this.c = new GrowBuf(Uint16Array, V * 4); this.e = new GrowBuf(Uint16Array, V * 2); this.i = new GrowBuf(Uint32Array, V * 2); this.v = 0; }
   // (load) writes straight into the stores: one size check per vertex and store, no argument lists
   _v(x, y, z, nx, ny, nz, u, v, col, M, E) {
     let o = this.p.room(3), a = this.p.a; a[o] = x; a[o + 1] = y; a[o + 2] = z;
@@ -379,16 +381,17 @@ class RB {
   }
   build() {
     if (!this.v) return null;
-    const g = new THREE.BufferGeometry();
-    // each growing store is dropped as soon as its final copy exists (peak memory)
-    const take = (k) => { const a = this[k].takeAll(); this[k] = null; return a; };
-    g.setAttribute('position', new THREE.BufferAttribute(take('p'), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(take('n'), 4, true));
-    g.setAttribute('uv', new THREE.BufferAttribute(take('uv'), 2));
-    g.setAttribute('color', new THREE.BufferAttribute(take('c'), 4, true));
-    g.setAttribute('aE', new THREE.BufferAttribute(take('e'), 2));
-    const ix = take('i'); g.setIndex(new THREE.BufferAttribute(this.v > 65535 ? ix : Uint16Array.from(ix), 1));
-    g.computeBoundingSphere(); g.computeBoundingBox();
+    const n = this.v, C = this.c.a, E = this.e.a, A = new Uint16Array(n), B = new Uint16Array(n);
+    let a0 = -1, a1 = -1, a2 = -1, id = 0;
+    for (let i = 0, q = 0, e = 0; i < n; i++, q += 4, e += 2) {
+      const r0 = (C[q] | C[q + 1] << 16) >>> 0, r1 = (C[q + 2] | C[q + 3] << 16) >>> 0, r2 = (E[e] | E[e + 1] << 16) >>> 0;
+      if (r0 !== a0 || r1 !== a1 || r2 !== a2) { a0 = r0; a1 = r1; a2 = r2; id = this.rows.of(r0, r1, r2); }
+      A[i] = id & 65535; B[i] = id >>> 16;
+    }
+    this.c = this.e = null;
+    const g = packVerts(this.p.a, this.n.a, n, A, B); this.p = this.n = null; // each store is dropped as soon as it is used (peak memory)
+    g.setAttribute('uv', new THREE.BufferAttribute(this.uv.takeAll(), 2)); this.uv = null;
+    const ix = this.i.takeAll(); this.i = null; g.setIndex(new THREE.BufferAttribute(this.v > 65535 ? ix : Uint16Array.from(ix), 1));
     return g;
   }
 }
@@ -581,8 +584,8 @@ export async function buildRooftops({ scene, gen, facadeMat, T, renderer, extraR
   void facadeMat;
   const aniso = Math.min(8, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4);
   const [imC, imN] = await Promise.all([loadImage(import.meta.env.BASE_URL + 'assets/city/tex/roof_col.webp'), loadImage(import.meta.env.BASE_URL + 'assets/city/tex/roof_nrm.webp')]);
-  const eTab = new ETable(), uE = { value: null }; // the texture is made once every roof is built
-  const mat = createRoofMaterial(arrayTex(imC, true, aniso), arrayTex(imN, false, aniso), T.noise, uE);
+  const eTab = new ETable(), uE = { value: null }, rows = new RowTable(20), uRow = { value: null }; // the texture is made once every roof is built
+  const mat = createRoofMaterial(arrayTex(imC, true, aniso), arrayTex(imN, false, aniso), T.noise, uE, uRow);
   const aoMat = new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true,
     depthWrite: false, toneMapped: false, fog: false });
   const skMat = createStreakMaterial(T.noise); // r6: facade rain streaks under the caps
@@ -592,7 +595,7 @@ export async function buildRooftops({ scene, gen, facadeMat, T, renderer, extraR
   const tileOf = (x, z) => {
     const k = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
     let t = tiles.get(k);
-    if (!t) { t = { rb: new RB(eTab), ao: new AOB(), sk: new StreakB(), key: k, cx: (Math.floor(x / TILE) + 0.5) * TILE, cz: (Math.floor(z / TILE) + 0.5) * TILE }; tiles.set(k, t); }
+    if (!t) { t = { rb: new RB(eTab, rows), ao: new AOB(), sk: new StreakB(), key: k, cx: (Math.floor(x / TILE) + 0.5) * TILE, cz: (Math.floor(z / TILE) + 0.5) * TILE }; tiles.set(k, t); }
     return t;
   };
   const crowns = new CanopyBatch(4242, { squash: 0.8 }); // yard trees (lumpy blobs, shadows)
@@ -2274,7 +2277,7 @@ export async function buildRooftops({ scene, gen, facadeMat, T, renderer, extraR
     if (skG[i]) st.streakTris = (st.streakTris ?? 0) + skG[i].index.count / 3;
     meshes.push({ i, ao: !!aoG[i], sk: !!skG[i], cx: t.cx, cz: t.cz, near: true });
   }
-  st.eValues = eTab.n; uE.value = eTab.texture();
+  st.eValues = eTab.n; uE.value = eTab.texture(); st.rows = rows.n; uRow.value = rows.texture();
   const ctr = meshes.map(t => [t.cx, t.cz]);
   const rbB = batchTiles(rbG, mat, 'roofs', { castShadow: true, receiveShadow: true, smallCasters: true, merge: false }, ctr); // csm: keep out of the far cascades
   const aoB = batchTiles(aoG, aoMat, 'roofAO', { renderOrder: 1 }, ctr);
