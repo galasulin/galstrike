@@ -4,6 +4,8 @@
 //   releaseAfterUpload(root)   call once, after the city is built and before the first frame
 //   uploadNow(renderer, root)  behind the loading screen: every one of those arrays goes to the GPU now, so tiles that were
 //                              not drawn yet do not wait in the JS heap (they were ~1.7 GB)
+//                              batchMB: wait for the GPU after every so many MB (phones: the data waiting on its way to
+//                              the GPU is a second copy, so it is kept small); 0 = no waiting. ?upbatch= overrides
 //   ?keepgeo                   keeps every array (A/B memory measurements)
 import * as THREE from 'three';
 import { freeArray } from '../world/growbuf.js';
@@ -34,17 +36,21 @@ export function releaseAfterUpload(root) {
   return bytes;
 }
 
-export async function uploadNow(renderer, root, onStep) {
+export async function uploadNow(renderer, root, batchMB = 0, onStep) {
   if (/[?&](keepgeo|nouploadnow)\b/.test(location.search)) return 0;
   const done = new Set(), cam = new THREE.PerspectiveCamera(), scene = new THREE.Scene(), rt = new THREE.WebGLRenderTarget(1, 1), list = [];
   const mat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false }), old = renderer.getRenderTarget();
   root.traverse(o => { if (o.isMesh && CITY.test(o.name) && !done.has(o.geometry.attributes.position)) { done.add(o.geometry.attributes.position); list.push(o.geometry); } }); // tiles that share their super-tile's buffers: once
-  const t0 = performance.now(); let t = t0;
+  const t0 = performance.now(); let t = t0, mb = 0;
+  const ask = new URLSearchParams(location.search).get('upbatch'), batch = ask === null ? batchMB : +ask, gl = renderer.getContext();
+  const size = (g) => { let b = g.index?.array?.byteLength ?? 0; const seen = new Set(); for (const a of Object.values(g.attributes)) { const v = (a.data ?? a).array; if (v && !seen.has(v)) { seen.add(v); b += v.byteLength; } } return b / 1048576; };
+  const drained = async () => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), end = performance.now() + 500; gl.flush(); do await new Promise(r => setTimeout(r)); while (!gl.isContextLost() && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() < end); gl.deleteSync(f); };
   const m = new THREE.Mesh(list[0], mat); m.frustumCulled = false; scene.add(m);
   for (let i = 0; i < list.length; i++) { // an empty draw range: three uploads the geometry's buffers and draws nothing
-    const g = list[i], r = { ...g.drawRange }; m.geometry = g; g.setDrawRange(0, 0);
+    const g = list[i], r = { ...g.drawRange }; if (batch) mb += size(g); m.geometry = g; g.setDrawRange(0, 0);
     renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(old);
     g.setDrawRange(r.start, r.count);
+    if (batch && mb >= batch) { mb = 0; await drained(); }
     if (performance.now() - t > 40) { onStep?.(i / list.length); await new Promise(f => setTimeout(f)); t = performance.now(); }
   }
   rt.dispose(); mat.dispose();

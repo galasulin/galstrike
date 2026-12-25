@@ -22,7 +22,7 @@ import { watchContextLoss } from './render/contextloss.js';
 import { createWarmup } from './render/warmup.js'; // (perf r3)
 import { REFL_LAYER } from './world/water.js';
 import { BIG_CASTER_LAYER } from './render/csm.js';
-import { isLite, dprCap, LITE_TEX, watchTabKill } from './render/quality.js'; // (GalStrike) Lite mode (phones / tablets)
+import { isLite, dprCap, LITE_TEX, isPhone, watchTabKill } from './render/quality.js'; // (GalStrike) Lite mode (phones / tablets)
 
 const params = new URLSearchParams(location.search);
 const shotName = params.get('shot');
@@ -51,7 +51,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, dprCap()));
 // (GalStrike) Lite: three.js downsizes any image texture above this on upload (ad / sign / road atlases 2048-4096 px)
 if (isLite()) renderer.capabilities.maxTextureSize = Math.min(renderer.capabilities.maxTextureSize, LITE_TEX);
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !params.has('noshadow'); // ?noshadow: A/B measurements
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping; // tone mapping done in pipeline
@@ -77,7 +77,7 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 15
 const lighting = createLighting({ renderer, scene });
 const world = await buildCity({ scene, renderer });
 console.log(`[mem] ${(releaseAfterUpload(scene) / 1048576).toFixed(0)} MB of static geometry leaves the JS heap once uploaded`);
-console.log(`[mem] city tiles uploaded in ${(await uploadNow(renderer, scene)).toFixed(0)} ms`);
+console.log(`[mem] city tiles uploaded in ${(await uploadNow(renderer, scene, isPhone() ? 16 : 0)).toFixed(0)} ms`);
 const input = createInput(renderer.domElement);
 await boot.stage('player');
 const player = await createPlayer({ scene, world, camera, input, renderer });
