@@ -1,5 +1,6 @@
 // Writes public/assets/city/phone-solids.bin: the collision bodies that lose everything drawn on them in the phone tier
 // (src/world/phonesolids.js). Run after a change to the buildings or roofs:   node --max-old-space-size=7000 tools/phone-solids.mjs
+//   node tools/phone-solids.mjs --check   writes nothing and fails when the file no longer fits the city (run before every deploy)
 // It builds the city twice in Node with a stand-in for the browser (no GPU): with every small piece, and as a phone does.
 // A body goes when it had something drawn on it and
 //   - less than 25 % of that is left (counted two ways: the area inside the body without its lowest 12 cm, and the whole
@@ -7,10 +8,10 @@
 //   - at most 100 cm2 of what is drawn inside it now is not covered by a body that stays, and
 //   - it is shorter than 4 m (a wall never opens).
 import { createRequire } from 'module'; import { pathToFileURL, fileURLToPath } from 'url'; import { spawnSync } from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path';
-const root = path.resolve(fileURLToPath(new URL('..', import.meta.url))), OUT = root + '/public/assets/city/phone-solids.bin', step = process.argv[2], TMP = process.argv[3];
+const root = path.resolve(fileURLToPath(new URL('..', import.meta.url))), OUT = root + '/public/assets/city/phone-solids.bin', CHECK = process.argv.includes('--check'), step = process.argv[2] === '--check' ? undefined : process.argv[2], TMP = process.argv[3];
 if (!step) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'phone-solids-'));
-  for (const s of ['full', 'phone']) { const r = spawnSync(process.execPath, ['--max-old-space-size=7000', fileURLToPath(import.meta.url), s, dir], { stdio: 'inherit' }); if (r.status) process.exit(r.status); }
+  for (const s of ['full', 'phone']) { const r = spawnSync(process.execPath, ['--max-old-space-size=7000', fileURLToPath(import.meta.url), s, dir, ...(CHECK ? ['--check'] : [])], { stdio: 'inherit' }); if (r.status) process.exit(r.status); }
   fs.rmSync(dir, { recursive: true }); process.exit(0);
 }
 const query = step === 'full' ? '?lite=1' : '?lite=2&allsolids';
@@ -80,7 +81,13 @@ else {
   for (const [, i] of order) if (bare(i) > 0.01) may[i] = 0;
   let k = 0, c = 0; for (let i = 0; i < end; i++) k = (Math.imul(k, 31) + C.type[i] * 32 + C.kind[i]) >>> 0;
   const bits = Buffer.alloc(HEAD + Math.ceil(end / 8)); for (let i = 0; i < end; i++) if (may[i]) { bits[HEAD + (i >> 3)] |= 1 << (i & 7); c++; }
-  bits.writeUInt32LE(end, 0); bits.writeUInt32LE(k, 4); bits.writeDoubleLE(C.boxSum, 8); fs.writeFileSync(OUT, bits);
+  bits.writeUInt32LE(end, 0); bits.writeUInt32LE(k, 4); bits.writeDoubleLE(C.boxSum, 8); 
+  if (CHECK) {
+    const old = fs.existsSync(OUT) ? fs.readFileSync(OUT) : Buffer.alloc(HEAD); let diff = 0; for (let i = HEAD; i < Math.max(old.length, bits.length); i++) for (let x = (old[i] ?? 0) ^ (bits[i] ?? 0); x; x &= x - 1) diff++;
+    if (old.readUInt32LE(0) !== end || old.readUInt32LE(4) !== k || !(Math.abs(old.readDoubleLE(8) - C.boxSum) < 0.05) || diff) { console.error(`public/assets/city/phone-solids.bin does not fit the city (${diff} bodies differ). Run: node tools/phone-solids.mjs`); process.exit(1); }
+    say('phone-solids.bin fits the city'); await server.close(); process.exit(0);
+  }
+  fs.writeFileSync(OUT, bits);
   say(`${end} bodies, ${c} without a drawn piece on a phone; ${(bits.length / 1024).toFixed(0)} KB`);
 }
 await server.close(); process.exit(0);
