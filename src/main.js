@@ -13,6 +13,7 @@ import { startPrefetch, prefetchedPaths } from './world/prefetch.js'; // (load)
 import { createPipeline } from './render/pipeline.js';
 import { createLighting } from './render/lighting.js';
 import { buildCity } from './world/city.js';
+import { pickFacTable } from './world/pack.js';
 import { createPlayer } from './player/player.js';
 import { createInput } from './player/input.js';
 import { createHud } from './ui/hud.js';
@@ -52,6 +53,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, dprCap()));
 // 16 in each and 32 (MAX_COMBINED_TEXTURE_IMAGE_UNITS) in all; the facades read 16 while shading and one, their row table, per vertex.
 // A stage that really passes its own limit still fails to link and is reported as an error
 renderer.capabilities.maxTextures = renderer.getContext().getParameter(0x8B4D);
+pickFacTable(renderer.capabilities.maxVertexTextures, renderer.capabilities.maxTextures);
 // (GalStrike) Lite: three.js downsizes any image texture above this on upload (ad / sign / road atlases 2048-4096 px)
 if (isLite()) renderer.capabilities.maxTextureSize = Math.min(renderer.capabilities.maxTextureSize, LITE_TEX);
 renderer.setSize(innerWidth, innerHeight);
