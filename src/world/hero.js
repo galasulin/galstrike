@@ -4,6 +4,8 @@
 // park/avenue reflect in it; where the reflection render is empty (sky) the regular environment map is used.
 import * as THREE from 'three';
 import { FacadeBuilder, STYLE, LAYER } from './facade.js';
+import { phoneNum } from '../render/quality.js';
+const MIRROR = phoneNum('pmirror', 0, 1) > 0;
 
 export function buildHero({ scene, rect, facadeMat, renderer, height = 96, solids = null, zips = null }) {
   const X = rect.x0; // west facade plane (faces -x, toward the avenue & park)
@@ -94,6 +96,7 @@ export function buildHero({ scene, rect, facadeMat, renderer, height = 96, solid
   const _box = new THREE.Box3(), _fr = new THREE.Frustum(), _pm = new THREE.Matrix4();
   const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   function renderReflection(camera) {
+    if (!MIRROR) return; // phones: the sky map only
     camera.updateMatrixWorld();
     _p.setFromMatrixPosition(camera.matrixWorld);
     const dist = Math.hypot(_p.x - X, _p.y - glass.position.y, Math.max(0, Math.abs(_p.z - glass.position.z) - (z1 - z0) / 2));
