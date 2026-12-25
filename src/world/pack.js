@@ -18,17 +18,21 @@ export function packVerts(P, N, n, A, B) { // P: xyz floats, N: Int16 x4, A / B:
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
   }
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, s = Math.max(x1 - x0, y1 - y0, z1 - z0, 0.01) / 65532, k = 1 / s;
-  const D = new Int16Array(n * 8); let r2 = 0;
+  const D = new Int16Array(n * 8); let r2 = 0, na = 0, nb = 0, nc = 0, nu = 0, nv = 0; // the last normal and its packed form: a face's corners share it
   for (let i = 0, p = 0, o = 0; i < n; i++, p += 3, o += 8) {
     const x = (P[p] - cx) * k, y = (P[p + 1] - cy) * k, z = (P[p + 2] - cz) * k;
-    const X = Math.round(x), Y = Math.round(y), Z = Math.round(z);
-    const lx = Math.min(31, Math.round((x - X) * 32) + 16), ly = Math.min(31, Math.round((y - Y) * 32) + 16), lz = Math.min(31, Math.round((z - Z) * 32) + 16);
+    const X = (x + 32768.5 | 0) - 32768, Y = (y + 32768.5 | 0) - 32768, Z = (z + 32768.5 | 0) - 32768; // Math.round, faster
+    let lx = (x - X) * 32 + 16.5 | 0, ly = (y - Y) * 32 + 16.5 | 0, lz = (z - Z) * 32 + 16.5 | 0; if (lx > 31) lx = 31; if (ly > 31) ly = 31; if (lz > 31) lz = 31;
     D[o] = X; D[o + 1] = Y; D[o + 2] = Z; D[o + 3] = lx | ly << 5 | lz << 10;
     const d = x * x + y * y + z * z; if (d > r2) r2 = d;
-    const q = i * 4, a = N[q], b = N[q + 1], c = N[q + 2], t = 32767 / ((a < 0 ? -a : a) + (b < 0 ? -b : b) + (c < 0 ? -c : c) || 1);
-    let u = a * t, v = b * t;
-    if (c < 0) { const w = u; u = (32767 - Math.abs(v)) * (u < 0 ? -1 : 1); v = (32767 - Math.abs(w)) * (v < 0 ? -1 : 1); }
-    D[o + 4] = Math.round(u); D[o + 5] = Math.round(v); D[o + 6] = A[i]; D[o + 7] = B[i];
+    const q = i * 4, a = N[q], b = N[q + 1], c = N[q + 2];
+    if (a !== na || b !== nb || c !== nc) {
+      na = a; nb = b; nc = c; const t = 32767 / ((a < 0 ? -a : a) + (b < 0 ? -b : b) + (c < 0 ? -c : c) || 1);
+      let u = a * t, v = b * t;
+      if (c < 0) { const w = u; u = (32767 - Math.abs(v)) * (u < 0 ? -1 : 1); v = (32767 - Math.abs(w)) * (v < 0 ? -1 : 1); }
+      nu = Math.round(u); nv = Math.round(v);
+    }
+    D[o + 4] = nu; D[o + 5] = nv; D[o + 6] = A[i]; D[o + 7] = B[i];
   }
   const g = new THREE.BufferGeometry(), I = new THREE.InterleavedBuffer(D, 8);
   g.setAttribute('position', new THREE.InterleavedBufferAttribute(I, 4, 0, true));
