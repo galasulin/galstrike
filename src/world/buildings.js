@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { G, district, mulberry32, diagTrimRect, diagRectClear, diagLotPieces, clipPoly, polyArea, diagD, VMAP, MAPS, streetsAt, addCurbCut, DIAG_SEGS, WIDE_STREETS, WIDE_ST_SET } from './layout.js'; // (layout2 r5) addCurbCut, DIAG_SEGS // (layout2) diagTrimRect, diagRectClear (+ r2: diagLotPieces, clipPoly, polyArea, diagD)
 import { FacadeBuilder, STYLE, LAYER } from './facade.js';
-import { MB, DetailMB, hexLin, M4 } from './geom.js';
+import { MB, DetailMB, detailRows, hexLin, M4 } from './geom.js';
+import { PACK_PARS, packVertex } from './pack.js';
 import { Solids, OVERHANG, NOZIP } from './collision.js'; // (layout2 r3) NOZIP
 import { hash2, islands, ZFIX } from './layout.js'; // (layout2 r3) block-variety hash stream; (layout2 r9) islands: refuge furnishing
 import { ZipPoints } from './zippoints.js';
@@ -2574,11 +2575,12 @@ function waterTower(D, S, Z, x, y, z, r, rnd) {
 // Vertex-coloured roof/street hardware with per-part procedural surface response + world-space weathering.
 export function createDetailMaterial(T) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.1 });
-  const uni = { tNoise: { value: T.noise }, tDetail: { value: T.detailNrm ?? null } };
+  const uni = { tNoise: { value: T.noise }, tDetail: { value: T.detailNrm ?? null }, tRow: detailRows };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uni);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nflat varying float vPart; varying vec3 vWP; varying vec3 vWN; varying vec2 vUv2;') // (GalStrike perf) part + u: see DetailMB in geom.js
-      .replace('#include <fog_vertex>', '#include <fog_vertex>\nfloat pk = floor(color.a * 65535.0 + 0.5); vPart = floor(pk / 4096.0); vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal); vUv2 = vec2((pk - vPart * 4096.0) / 4095.0, 0.0);');
+    sh.vertexShader = packVertex(sh.vertexShader).replace('#include <common>', '#include <common>\nflat varying float vPart; varying vec3 vWP; varying vec3 vWN; varying vec2 vUv2;' + PACK_PARS) // (GalStrike perf) part + u: see DetailMB in geom.js
+      .replace('#include <color_vertex>', 'uvec4 pkR = packRow(int(packU16(aRow.x) + 0.5)); vColor = vec4(vec3(packHalves(pkR.x), float(pkR.y)) / 65535.0, 1.0);')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\nfloat pk = packU16(aRow.y); vPart = floor(pk / 4096.0); vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal); vUv2 = vec2((pk - vPart * 4096.0) / 4095.0, 0.0);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform sampler2D tNoise; ${T.detailNrm ? 'uniform sampler2D tDetail;' : ''}
       flat varying float vPart; varying vec3 vWP; varying vec3 vWN; varying vec2 vUv2;
@@ -2638,7 +2640,7 @@ export function createDetailMaterial(T) {
       { vec3 Nw = normalize(vWN); vec3 Tw = abs(Nw.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), Nw)); vec3 Bw = cross(Nw, Tw);
         vec3 nw = normalize(Tw * dN.x + Bw * dN.y + Nw * dN.z); if (dN.z < 0.999) normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz); }`);
   };
-  mat.customProgramCacheKey = () => 'city-detail-v4'; // (textures r4)
+  mat.customProgramCacheKey = () => 'city-detail-v5'; // (textures r4)
   return mat;
 }
 

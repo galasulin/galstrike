@@ -1,0 +1,86 @@
+// (GalStrike memory) Packed vertices for the city tiles' biggest meshes: roofs (15 M vertices) and wall details (18 M).
+// One interleaved Int16 record of 16 bytes per vertex:
+//   0-2  position, in steps of the mesh's own scale (~7 mm). The mesh matrix turns steps into metres, so shadow maps and every
+//        other pass work unchanged
+//   3    five more bits per axis: the drawn mesh is exact to ~0.2 mm, the step a 32-bit float has at the city's far edges
+//   4-5  normal, octahedral
+//   6-7  two free 16-bit values (roofs: row number in the face table; details: row number in the colour table, part + u)
+import * as THREE from 'three';
+import { GrowBuf } from './growbuf.js';
+
+export function packVerts(P, N, n, A, B) { // P: xyz floats, N: Int16 x4, A / B: arrays of 16-bit values
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let i = 0, e = n * 3; i < e; i += 3) {
+    const x = P[i], y = P[i + 1], z = P[i + 2];
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+  }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, s = Math.max(x1 - x0, y1 - y0, z1 - z0, 0.01) / 65532, k = 1 / s;
+  const D = new Int16Array(n * 8); let r2 = 0;
+  for (let i = 0, p = 0, o = 0; i < n; i++, p += 3, o += 8) {
+    const x = (P[p] - cx) * k, y = (P[p + 1] - cy) * k, z = (P[p + 2] - cz) * k;
+    const X = Math.round(x), Y = Math.round(y), Z = Math.round(z);
+    const lx = Math.min(31, Math.round((x - X) * 32) + 16), ly = Math.min(31, Math.round((y - Y) * 32) + 16), lz = Math.min(31, Math.round((z - Z) * 32) + 16);
+    D[o] = X; D[o + 1] = Y; D[o + 2] = Z; D[o + 3] = lx | ly << 5 | lz << 10;
+    const d = x * x + y * y + z * z; if (d > r2) r2 = d;
+    const q = i * 4, a = N[q], b = N[q + 1], c = N[q + 2], t = 32767 / ((a < 0 ? -a : a) + (b < 0 ? -b : b) + (c < 0 ? -c : c) || 1);
+    let u = a * t, v = b * t;
+    if (c < 0) { const w = u; u = (32767 - Math.abs(v)) * (u < 0 ? -1 : 1); v = (32767 - Math.abs(w)) * (v < 0 ? -1 : 1); }
+    D[o + 4] = Math.round(u); D[o + 5] = Math.round(v); D[o + 6] = A[i]; D[o + 7] = B[i];
+  }
+  const g = new THREE.BufferGeometry(), I = new THREE.InterleavedBuffer(D, 8);
+  g.setAttribute('position', new THREE.InterleavedBufferAttribute(I, 3, 0));
+  g.setAttribute('aLow', new THREE.InterleavedBufferAttribute(I, 1, 3));
+  g.setAttribute('normal', new THREE.InterleavedBufferAttribute(I, 2, 4));
+  g.setAttribute('aRow', new THREE.InterleavedBufferAttribute(I, 2, 6));
+  g.boundingBox = new THREE.Box3(new THREE.Vector3(x0 - cx, y0 - cy, z0 - cz).multiplyScalar(k).subScalar(1), new THREE.Vector3(x1 - cx, y1 - cy, z1 - cz).multiplyScalar(k).addScalar(1));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.sqrt(r2) + 2);
+  g.userData.packed = { s, cx, cy, cz };
+  return g;
+}
+// tilebatch.js: the mesh that draws a packed geometry carries its scale and origin
+export function placePacked(m) {
+  const p = m.geometry.userData.packed; if (!p) return;
+  m.position.set(p.cx, p.cy, p.cz); m.scale.setScalar(p.s); m.updateMatrix();
+}
+
+// Rows of three 32-bit numbers, each distinct row stored once (open addressing, no objects), read by the vertex shader
+const W = 1024;
+export class RowTable {
+  constructor(bits = 16) { this.H = new Int32Array(1 << bits).fill(-1); this.r = new GrowBuf(Uint32Array, 4096); this.n = 0; }
+  _slot(H, a, b, c) {
+    let h = Math.imul(a, 0x9E3779B1) ^ Math.imul(b, 0x85EBCA77) ^ Math.imul(c, 0xC2B2AE3D); h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 13;
+    const m = H.length - 1, R = this.r.a; h &= m;
+    for (let i; (i = H[h]) >= 0; h = h + 1 & m) if (R[i * 3] === a && R[i * 3 + 1] === b && R[i * 3 + 2] === c) break;
+    return h;
+  }
+  of(a, b, c) { // unsigned 32-bit numbers
+    const h = this._slot(this.H, a, b, c), i = this.H[h]; if (i >= 0) return i;
+    const o = this.r.room(3), R = this.r.a; R[o] = a; R[o + 1] = b; R[o + 2] = c; this.H[h] = this.n;
+    if (++this.n * 2 > this.H.length) {
+      const H = new Int32Array(this.H.length * 2).fill(-1);
+      for (let k = 0; k < this.n; k++) H[this._slot(H, this.r.a[k * 3], this.r.a[k * 3 + 1], this.r.a[k * 3 + 2])] = k;
+      this.H = H;
+    }
+    return this.n - 1;
+  }
+  texture() { // once, after the last row
+    const h = Math.max(1, Math.ceil(this.n / W)), d = new Uint32Array(W * h * 4), R = this.r.a;
+    for (let i = 0; i < this.n; i++) { d[i * 4] = R[i * 3]; d[i * 4 + 1] = R[i * 3 + 1]; d[i * 4 + 2] = R[i * 3 + 2]; }
+    this.H = this.r = null;
+    const t = new THREE.DataTexture(d, W, h, THREE.RGBAIntegerFormat, THREE.UnsignedIntType); t.needsUpdate = true; // nearest, no mipmaps
+    return t;
+  }
+}
+
+// vertex shader side: PACK_PARS after <common>, packVertex() on the whole source, packU16() for a stored 16-bit value
+export const PACK_PARS = `
+  attribute float aLow; attribute vec2 aRow; uniform highp usampler2D tRow;
+  float packU16(float v) { return v < 0.0 ? v + 65536.0 : v; }
+  uvec4 packRow(int i) { return texelFetch(tRow, ivec2(i % ${W}, i / ${W}), 0); }
+  vec2 packHalves(uint v) { return vec2(float(v & 65535u), float(v >> 16)); }`;
+export const packVertex = (vs) => vs
+  .replace('#include <beginnormal_vertex>', `vec2 pkO = vec2(normal.xy) / 32767.0;
+    vec3 objectNormal = vec3(pkO, 1.0 - abs(pkO.x) - abs(pkO.y)); float pkT = max(-objectNormal.z, 0.0);
+    objectNormal.xy += vec2(objectNormal.x >= 0.0 ? -pkT : pkT, objectNormal.y >= 0.0 ? -pkT : pkT); objectNormal = normalize(objectNormal);`)
+  .replace('#include <begin_vertex>', `int pkL = int(aLow + 0.5);
+    vec3 transformed = vec3(position) + (vec3(float(pkL & 31), float((pkL >> 5) & 31), float((pkL >> 10) & 31)) - 16.0) / 32.0;`);
