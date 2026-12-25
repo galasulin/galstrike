@@ -130,7 +130,7 @@ export class DetailMB extends MB {
     return this.v++;
   }
   quad(a, b, c, d) { const I = this.i, o = I.room(6), A = I.a; A[o] = a; A[o + 1] = b; A[o + 2] = c; A[o + 3] = a; A[o + 4] = c; A[o + 5] = d; }
-  // (GalStrike) phone tier: small pieces are not built at all (their collision stays: it has its own solids)
+  // (GalStrike) phone tier: small pieces are not built at all, nor is their collision (phonesolids.js)
   box(x0, y0, z0, x1, y1, z1, faces) { return SMALL && Math.max(x1 - x0, y1 - y0, z1 - z0) < SMALL ? this : super.box(x0, y0, z0, x1, y1, z1, faces); }
   cyl(cx, y0, cz, r0, r1, h, seg, caps, smooth) { return SMALL && Math.max(h, 2 * r0, 2 * r1) < SMALL ? this : super.cyl(cx, y0, cz, r0, r1, h, seg, caps, smooth); }
   merge() { throw new Error('DetailMB: merge is not supported'); }
