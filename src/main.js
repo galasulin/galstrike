@@ -18,6 +18,7 @@ import { createPlayer } from './player/player.js';
 import { createInput } from './player/input.js';
 import { createHud } from './ui/hud.js';
 import { SHOTS } from './shots.js';
+import { limitToPhone } from './world/phonefar.js';
 import { releaseAfterUpload, uploadNow } from './render/freegeo.js'; // (GalStrike perf)
 import { watchContextLoss } from './render/contextloss.js';
 import { createWarmup } from './render/warmup.js'; // (perf r3)
@@ -82,6 +83,7 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, ph
 
 const lighting = createLighting({ renderer, scene });
 const world = await buildCity({ scene, renderer });
+if (phoneFar()) { const limit = limitToPhone(scene, phoneFar()), update = world.update; world.update = function (dt, cam) { update.call(this, dt, cam); if (cam) limit(cam); }; }
 console.log(`[mem] ${(releaseAfterUpload(scene) / 1048576).toFixed(0)} MB of static geometry leaves the JS heap once uploaded`);
 // phones only: in Lite the whole city on the GPU costs more than the JS copies it frees (4.7 against 4.5 GB in total). ?uploadnow: anywhere
 if (isPhone() || /[?&]uploadnow\b/.test(location.search)) console.log(`[mem] city tiles uploaded in ${(await uploadNow(renderer, scene, isPhone() ? 16 : 0)).toFixed(0)} ms`);

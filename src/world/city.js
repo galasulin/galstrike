@@ -37,7 +37,7 @@ import { applyDistanceFade } from './pool.js';
 import { batchTiles } from './tilebatch.js'; // (perf)
 import { phoneNum, phoneFar } from '../render/quality.js';
 // metres: full facades / small facade details / the bare far masses (phones: shorter, the haze closes at phoneFar)
-const FULL = phoneNum('plod', 230, 650), DET = phoneNum('pdet', 160, 450), SEE = phoneFar() || Infinity;
+const FULL = phoneNum('plod', 180, 650), DET = phoneNum('pdet', 160, 450), SEE = phoneFar() || Infinity;
 
 export async function buildCity({ scene, renderer }) {
   const t0 = performance.now();

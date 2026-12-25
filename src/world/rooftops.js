@@ -2298,7 +2298,7 @@ export async function buildRooftops({ scene, gen, facadeMat, T, renderer, extraR
   if (typeof window !== 'undefined') window.__roofAt = (x, z) => gen.buildings.filter(b => b.masses?.some(m => x >= m.x0 && x <= m.x1 && z >= m.z0 && z <= m.z1))
     .map(b => ({ type: b.A.type, H: b.H, lot: [b.lot.x0, b.lot.z0, b.lot.x1, b.lot.z1].map(Math.round), sides: b.lot.sides,
       masses: b.masses.map(m => [m.x0, m.z0, m.x1, m.z1, m.y0, m.y1, m.parapet, m.crown ? 'C' : '', m.p?.layer].map(v => typeof v === 'number' ? +v.toFixed(1) : v)) }));
-  const FULL = phoneNum('plod', 230, 650); // as in city.js
+  const FULL = phoneNum('plod', 180, 650); // as in city.js
   let fr = null, pm = null, sp = null; // (perf r2) roof tile pre-upload
   return {
     stats,
