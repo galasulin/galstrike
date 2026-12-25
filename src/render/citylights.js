@@ -362,7 +362,7 @@ export function installCityLightChunks(renderer = null, scene = null) {
   // (GalStrike) GPUs with 16 fragment texture units (ANGLE D3D11 = Chrome / Edge on Windows, Apple Metal): start without
   // the city-light shadow sampler instead of compiling every program, failing the link and recompiling (fixPrograms).
   // The failed first links cost 10-40 s of loading on Windows. Heavier materials still step on to CITYL_UNIF there.
-  const lowUnits = !!renderer && renderer.capabilities.maxTextures <= 16; globalNosh = lowUnits;
+  const lowUnits = !!renderer && renderer.getContext().getParameter(0x8872) <= 16; globalNosh = lowUnits; // MAX_TEXTURE_IMAGE_UNITS: what one fragment shader may read
   for (const k of ['standard', 'physical', 'lambert', 'phong', 'toon']) {
     const lib = THREE.ShaderLib[k]; if (!lib) continue;
     if (lowUnits && !lib.fragmentShader.includes('#define CITYL_NOSH')) lib.fragmentShader = '#define CITYL_NOSH' + String.fromCharCode(10) + lib.fragmentShader;
