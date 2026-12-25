@@ -35,6 +35,9 @@ import { buildNeon } from './neon.js'; // (night) exterior neon + LED strips on 
 import { attachLife } from './npc/life.js';
 import { applyDistanceFade } from './pool.js';
 import { batchTiles } from './tilebatch.js'; // (perf)
+import { phoneNum, phoneFar } from '../render/quality.js';
+// metres: full facades / small facade details / the bare far masses (phones: shorter, the haze closes at phoneFar)
+const FULL = phoneNum('plod', 230, 650), DET = phoneNum('pdet', 160, 450), SEE = phoneFar() || Infinity;
 
 export async function buildCity({ scene, renderer }) {
   const t0 = performance.now();
@@ -62,7 +65,7 @@ export async function buildCity({ scene, renderer }) {
   const T = await loadCityTextures(renderer);
   const facadeMat = createFacadeMaterial(T);
   const detailMat = createDetailMaterial(T);
-  applyDistanceFade(detailMat, 320, 450); // citylife: small facade details dissolve 320-450 m; tiles hidden beyond (no pop)
+  applyDistanceFade(detailMat, DET * 320 / 450, DET); // citylife: small facade details dissolve 320-450 m; tiles hidden beyond (no pop)
   await tick('tex', 'build');
   const sqd = dressSquares(gen, blocks); console.log('[city] (layout2 r4) square dressing', JSON.stringify(sqd)); TT.push('squares ' + (performance.now() - t0).toFixed(0)); // Broadway bow-tie plazas
   const heroRect = gen.excluded[0] ? { ...gen.excluded[0], x0: HERO_RECT.x0 } : HERO_RECT;
@@ -266,12 +269,12 @@ export async function buildCity({ scene, renderer }) {
         _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
         for (const tm of tileMeshes) { // citylife: nearest-point tile distance; details dissolve by 450 m, cast shadows near only
           const d = Math.hypot(Math.max(0, Math.abs(camera.position.x - tm.cx) - 128), Math.max(0, Math.abs(camera.position.z - tm.cz) - 128));
-          if (tm.mesh) { detB.setVisible(tm.i, d < 450); detB.setShadow(tm.i, d < 160); } // (perf) batched tiles
+          if (tm.mesh) { detB.setVisible(tm.i, d < DET); detB.setShadow(tm.i, d < 160); } // (perf) batched tiles
           // citygeo: full facade tile near, bare-mass LOD far (hysteresis 40 m)
-          if (tm.lod) { const near = tm.near ? d < 690 : d < 650; tm.near = near; if (tm.fac) facB.setVisible(tm.i, near); lodB.setVisible(tm.i, !near); }
+          if (tm.lod) { const near = tm.near ? d < FULL + 40 : d < FULL; tm.near = near; if (tm.fac) facB.setVisible(tm.i, near); lodB.setVisible(tm.i, !near && d < SEE); }
           // (perf r2) pre-upload the tile about to appear (one vertex buffer per frame, tiles inside the view frustum
           // first), so the swap at 650-690 m / 450 m does not upload ~15-20 MB in one frame (100-150 ms hitches)
-          if (!warmed && d < 850 && ((tm.fac && !tm.warmF && !tm.near) || (tm.mesh && !tm.warmD && d >= 450 && d < 600))) {
+          if (!warmed && d < FULL + 200 && ((tm.fac && !tm.warmF && !tm.near) || (tm.mesh && !tm.warmD && d >= DET && d < DET + 150))) {
             _sp.center.set(tm.cx, 60, tm.cz); _sp.radius = 200;
             if (_fr.intersectsSphere(_sp)) {
               if (tm.fac && !tm.warmF && !tm.near) { if (facB.warm(tm.i)) warmed = true; else tm.warmF = true; } // one buffer per frame
