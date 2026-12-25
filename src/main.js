@@ -77,7 +77,8 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 15
 const lighting = createLighting({ renderer, scene });
 const world = await buildCity({ scene, renderer });
 console.log(`[mem] ${(releaseAfterUpload(scene) / 1048576).toFixed(0)} MB of static geometry leaves the JS heap once uploaded`);
-console.log(`[mem] city tiles uploaded in ${(await uploadNow(renderer, scene, isPhone() ? 16 : 0)).toFixed(0)} ms`);
+// phones only: in Lite the whole city on the GPU costs more than the JS copies it frees (4.7 against 4.5 GB in total). ?uploadnow: anywhere
+if (isPhone() || /[?&]uploadnow\b/.test(location.search)) console.log(`[mem] city tiles uploaded in ${(await uploadNow(renderer, scene, isPhone() ? 16 : 0)).toFixed(0)} ms`);
 const input = createInput(renderer.domElement);
 await boot.stage('player');
 const player = await createPlayer({ scene, world, camera, input, renderer });
