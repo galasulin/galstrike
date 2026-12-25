@@ -48,6 +48,10 @@ const boot = window.__boot || { stage: async () => {}, sub() {}, done() {} };
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false, reversedDepthBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, dprCap()));
+// three.js warns when a material's textures pass the limit of ONE shader stage (16), but counts both stages together. WebGL allows
+// 16 in each and 32 (MAX_COMBINED_TEXTURE_IMAGE_UNITS) in all; the facades read 16 while shading and one, their row table, per vertex.
+// A stage that really passes its own limit still fails to link and is reported as an error
+renderer.capabilities.maxTextures = renderer.getContext().getParameter(0x8B4D);
 // (GalStrike) Lite: three.js downsizes any image texture above this on upload (ad / sign / road atlases 2048-4096 px)
 if (isLite()) renderer.capabilities.maxTextureSize = Math.min(renderer.capabilities.maxTextureSize, LITE_TEX);
 renderer.setSize(innerWidth, innerHeight);
