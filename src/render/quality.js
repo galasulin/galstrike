@@ -1,5 +1,15 @@
 // OWNER: render agent. Quality presets selected with ?q=low|med|high (default high).
 const PRESETS = {
+  // (GalStrike) the phone tier only: one step below 'low' (not in the quality setting, see isPhone)
+  phone: {
+    name: 'phone',
+    cascades: 2, shadowMapSize: 512, shadowFar: 160, splits: [0.1, 24, 160], shadowTaps: 5,
+    ao: false, aoHalfRes: true, aoQuality: 'Performance',
+    cloudSteps: 8, cloudLightSteps: 2, envSize: 64,
+    taa: true, bloomLevels: 4, dofTaps: 16, mbSamples: 6, sharpen: 0.25,
+    charShadow: 0, ssr: false, shafts: false, shaftSteps: 0,
+    ssgi: false, wet: false,
+  },
   low: {
     name: 'low',
     cascades: 2, shadowMapSize: 1024, shadowFar: 500, splits: [0.1, 30, 500], shadowTaps: 5,
@@ -51,22 +61,67 @@ export function gpuName(gl) {
 //   auto (default): touch-only devices (coarse pointer and no mouse / trackpad); Settings > Graphics 'Lite mode' or
 //   ?lite=1 / ?lite=0 force it on or off
 const savedSettings = () => { try { return JSON.parse(localStorage.getItem('galstrike.save.v1') || 'null')?.settings || null; } catch (e) { return null; } };
-let _lite = null;
-export function liteAuto() {
-  try { const mm = q => typeof matchMedia === 'function' && matchMedia(q).matches; return mm('(pointer: coarse)') && !mm('(any-pointer: fine)'); } catch (e) { return false; }
+// Lite tiers: 0 = off, 1 = Lite, 2 = phone (a phone browser closes a tab at ~1.5-2 GB: no small wall / roof pieces, smaller
+// textures, fewer people and cars, short shadows)
+//   ?lite=0 / 1 / 2 or Settings > Graphics choose one; auto: phones -> 2, tablets -> 1 (2 with little memory), a computer
+//   with a mouse -> 0 (1 with 4 GB or less)
+const touchOnly = () => { try { const mm = q => typeof matchMedia === 'function' && matchMedia(q).matches; return mm('(pointer: coarse)') && !mm('(any-pointer: fine)'); } catch (e) { return false; } };
+export function liteAuto({ touch = touchOnly(), mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency, side = Math.min(screen.width, screen.height), gpu = () => probeGpu() } = {}) {
+  if (!touch) return mem <= 4 ? 1 : 0; // deviceMemory: Chrome only; undefined elsewhere
+  if (side < 600 || mem <= 4 || cores <= 4) return 2;
+  return /mali-(4|t|g[35]|g7[126])|adreno \(tm\) [3-6]\d\d|powervr/i.test(gpu()) ? 2 : 1;
 }
-export function isLite() {
+let _probe = null;
+function probeGpu() {
+  if (_probe !== null) return _probe;
+  try { const gl = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }); _probe = gl ? gpuName(gl) : ''; gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch (e) { _probe = ''; }
+  return _probe;
+}
+
+// Stepping down: after the browser took the GPU away or closed the page for lack of memory, the next load is one step
+// lighter. Kept for a week on this device; picking a quality or Lite setting by hand clears it, and the URL wins over it
+const LADDER = ['high', 'med', 'low', 'lite', 'phone'], CAP = 'galstrike.tierCap', WEEK = 7 * 864e5;
+function tierCap() { try { const c = JSON.parse(localStorage.getItem(CAP) || 'null'); return c && Date.now() - c.at < WEEK ? LADDER.indexOf(c.tier) : -1; } catch (e) { return -1; } }
+export const tierNow = () => (isPhone() ? 'phone' : isLite() ? 'lite' : getQuality().name);
+export function stepDown(from = tierNow()) { // returns the new tier, or null at the bottom
+  const i = LADDER.indexOf(from); if (i < 0 || i === LADDER.length - 1) return null;
+  try { localStorage.setItem(CAP, JSON.stringify({ tier: LADDER[i + 1], at: Date.now() })); } catch (e) { return null; }
+  return LADDER[i + 1];
+}
+export function clearStepDown() { try { localStorage.removeItem(CAP); } catch (e) { /* blocked */ } }
+// A tab closed for lack of memory gets no event. A mark (the tier) is set while the game is in front and removed when it is
+// left or hidden, so a mark that is still there on the next load means the last one was cut off. Touch-only devices only:
+// on a computer a power cut or a killed browser would look the same
+const ALIVE = 'galstrike.alive';
+export function watchTabKill() {
+  if (!touchOnly()) return;
+  const tier = tierNow(), clear = () => { try { localStorage.removeItem(ALIVE); } catch (e) { /* blocked */ } };
+  const set = () => { if (!document.hidden) try { localStorage.setItem(ALIVE, JSON.stringify({ tier, at: Date.now() })); } catch (e) { /* blocked */ } };
+  set();
+  addEventListener('pagehide', clear); addEventListener('pageshow', set);
+  document.addEventListener('visibilitychange', () => (document.hidden ? clear() : set()));
+}
+// before anything below reads the tier
+try { const a = JSON.parse(localStorage.getItem(ALIVE) || 'null'); if (a) { localStorage.removeItem(ALIVE); if (Date.now() - a.at < 864e5) console.warn(`[mem] the last visit was cut off, next quality: ${stepDown(a.tier)}`); } } catch (e) { /* non-browser */ }
+// the lighter of a preset and the step-down
+export function capPreset(name) { const c = Math.min(tierCap(), 2); return PRESETS[name] && LADDER.indexOf(name) < c ? LADDER[c] : name; }
+
+let _lite = null;
+function liteLevel() {
   if (_lite !== null) return _lite;
-  _lite = false;
+  _lite = 0;
   try {
     const p = new URLSearchParams(location.search).get('lite');
-    if (p === '1' || p === '0') return (_lite = p === '1');
+    if (/^[012]$/.test(p ?? '')) return (_lite = +p);
     const pref = savedSettings()?.lite;
-    _lite = pref === 'on' ? true : pref === 'off' ? false : liteAuto();
+    _lite = Math.max(pref === 'phone' ? 2 : pref === 'on' ? 1 : pref === 'off' ? 0 : liteAuto(), tierCap() - 2);
   } catch (e) { /* non-browser */ }
   return _lite;
 }
-export const LITE_TEX = 1024; // largest texture side in Lite mode
+export const isLite = () => liteLevel() > 0;
+export const isPhone = () => liteLevel() > 1;
+export const smallPiece = () => (isPhone() ? 2 : 0); // wall and roof pieces whose longest side is below this many metres are not built
+export const LITE_TEX = isPhone() ? 512 : 1024; // largest texture side in Lite mode
 // Lite: shrink a GLB's textures before their first upload. three's own downsizing draws them through a canvas without
 // resetting the flip-Y unpack state for ImageBitmaps, so they could come out upside down; this also frees the 4K originals
 export async function liteModelTextures(root) {
@@ -81,17 +136,18 @@ export async function liteModelTextures(root) {
   }));
 }
 export const dprCap = () => (isLite() ? 1 : 1.5); // max device pixels per CSS pixel (before Settings > Render Scale)
-export const liteScale = (k) => (isLite() ? k : 1);
+export const liteScale = (k) => (isPhone() ? k * 0.5 : isLite() ? k : 1);
 
 // preset for a load without ?q: the player's manual choice if any, otherwise probe the GPU with a throwaway context
 function bootPreset() {
   const s = savedSettings();
-  if (s?.qualityManual && PRESETS[s.quality]) return s.quality;
+  if (isPhone()) return 'phone';
+  if (s?.qualityManual && PRESETS[s.quality]) return capPreset(s.quality);
   if (isLite()) return 'low';
   try {
     const gl = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' });
     if (!gl) return 'low';
-    const t = gpuTierFromName(gpuName(gl)); gl.getExtension('WEBGL_lose_context')?.loseContext(); return t;
+    const t = gpuTierFromName(gpuName(gl)); gl.getExtension('WEBGL_lose_context')?.loseContext(); return capPreset(t);
   } catch (e) { return 'high'; }
 }
 
@@ -101,7 +157,8 @@ export function getQuality() {
   let name = 'high';
   try {
     const p = new URLSearchParams(location.search).get('q');
-    if (p && PRESETS[p]) name = p;
+    if (isPhone()) name = 'phone'; // the whole tier goes together
+    else if (p && PRESETS[p]) name = p;
     else if (p === 'medium') name = 'med';
     else name = bootPreset(); // (GalStrike) no ?q: saved manual choice, else the GPU tier (no second load on weak GPUs)
   } catch (e) { /* non-browser */ }

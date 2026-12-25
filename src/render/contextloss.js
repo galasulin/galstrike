@@ -4,6 +4,7 @@
 // and the player sees a short message. At most MAX_RELOADS automatic reloads in WINDOW_MS; after that only the button
 // reloads, so a GPU that keeps failing never puts the page in a reload loop.
 import { t, isRtl } from '../ui/i18n.js';
+import { stepDown } from './quality.js';
 
 const LOG = 'gs.ctxLost', RESUME = 'gs.ctxResume'; // sessionStorage
 export const MAX_RELOADS = 2, WINDOW_MS = 10 * 60000;
@@ -19,9 +20,9 @@ export function claimReload(now = Date.now()) {
   try { sessionStorage.setItem(LOG, JSON.stringify([...log, now])); return true; } catch { return false; }
 }
 
-// ?newgame would wipe the save that was just written, ?fresh would drop the position
+// ?newgame would wipe the save that was just written, ?fresh would drop the position, ?q / ?lite would undo the step down
 export function reloadUrl(href) {
-  const u = new URL(href); u.searchParams.delete('newgame'); u.searchParams.delete('fresh'); return u.toString();
+  const u = new URL(href); for (const k of ['newgame', 'fresh', 'q', 'lite']) u.searchParams.delete(k); return u.toString();
 }
 function reload() { const u = reloadUrl(location.href); if (u !== location.href) location.replace(u); else location.reload(); }
 
@@ -60,8 +61,8 @@ export function watchContextLoss(canvas, getCtx) {
     try { mission = sys?.missions?.snapshot() ?? null; sys?.saveNow?.(); } catch (err) { console.error('[gpu] saving before the reload failed', err); }
     try { if (mission) sessionStorage.setItem(RESUME, JSON.stringify({ at: Date.now(), mission })); } catch { /* blocked: the mission starts over */ }
     try { document.exitPointerLock?.(); } catch { /* not locked */ }
-    const auto = claimReload();
-    console.warn(`[gpu] WebGL context lost: ${auto ? 'reloading' : 'reload limit reached'}`);
+    const lighter = stepDown(), auto = claimReload(); // the next load is one quality step lighter
+    console.warn(`[gpu] WebGL context lost: ${auto ? 'reloading' : 'reload limit reached'}${lighter ? `, next quality: ${lighter}` : ''}`);
     message(auto);
     if (!auto) return;
     // reload once the GPU is back (or after a while without it), and never in a hidden tab: the game cannot load there

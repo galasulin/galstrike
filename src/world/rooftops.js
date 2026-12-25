@@ -24,6 +24,8 @@ import { GY } from './ground.js';
 import { batchTiles } from './tilebatch.js'; // (perf)
 import { GrowBuf } from './growbuf.js';
 import { packVerts, RowTable, PACK_PARS, packVertex } from './pack.js';
+import { smallPiece } from '../render/quality.js';
+const SMALL = smallPiece(); // (GalStrike) phone tier: smaller pieces are not built (their collision stays)
 import { loadImageRetry } from './textures.js'; // retrying loader (ERR_INSUFFICIENT_RESOURCES must not abort the city)
 
 const TILE = 256;
@@ -280,6 +282,7 @@ class RB {
   }
   // axis-aligned box without bottom face; uv in metres per face; `top` optional separate top colour / cell
   box(x0, y0, z0, x1, y1, z1, cell, col, topCol = null, topCell = null, water = 0) {
+    if (SMALL && Math.max(x1 - x0, y1 - y0, z1 - z0) < SMALL) return;
     const s = 1 / CELL_M[cell >= 0 ? cell : 8];
     const M = [cell, s, 0, 0], E = [y0, 0, 0, 0];
     this._q(1, 0, 0, col, M, E, x1, y0, z1, -z1, y0, x1, y0, z0, -z0, y0, x1, y1, z0, -z0, y1, x1, y1, z1, -z1, y1);
@@ -292,6 +295,7 @@ class RB {
   }
   // oriented box (centre c, half sizes h, basis ux / uy / uz unit vectors) with all 6 faces
   obox(c, h, ux, uy, uz, cell, col, topCol = null, base = null) {
+    if (SMALL && 2 * Math.max(h[0], h[1], h[2]) < SMALL) return;
     const s = 1 / CELL_M[cell >= 0 ? cell : 8];
     const M = [cell, s, 0, 0], E = [base ?? (c[1] - Math.abs(h[1] * uy[1]) - Math.abs(h[0] * ux[1]) - Math.abs(h[2] * uz[1])), 0, 0, 0];
     const P = (a, b, d) => [c[0] + ux[0] * a * h[0] + uy[0] * b * h[1] + uz[0] * d * h[2], c[1] + ux[1] * a * h[0] + uy[1] * b * h[1] + uz[1] * d * h[2], c[2] + ux[2] * a * h[0] + uy[2] * b * h[1] + uz[2] * d * h[2]];
@@ -314,6 +318,7 @@ class RB {
   // flat disc (fan grille) lying on a surface
   // r7: a C_DARK disc is a fan: textured with the FAN atlas cell (blades, hub, wire guard rings; uv 0..1 across the disc)
   disc(cx, y, cz, r, col, seg = 10) {
+    if (2 * r < SMALL) return;
     const fan = col === C_DARK, M = fan ? [CELL.FAN, 1, 0, 0] : [-1, 1, 0, 0], E = [y - 1, 0, 0, 0], fc = fan ? [0.42, 0.42, 0.42] : col;
     if (fan) seg = Math.max(seg, 12);
     const c = this._v(cx, y, cz, 0, 1, 0, 0.5, 0.5, fc, M, E);
@@ -335,6 +340,7 @@ class RB {
   // surface of revolution around axis `ax` through origin `o`; prof = [[radius, height], ...] from the bottom up.
   // opts: cap (colour of a flat top cap at the last profile point), back (also emit reversed faces), rot0, base, uvScale
   lathe(o, ax, prof, seg, col, cell, opts = {}) {
+    if (SMALL) { let a = Infinity, b = -Infinity, R = 0; for (const [r, h] of prof) { a = Math.min(a, h); b = Math.max(b, h); R = Math.max(R, r); } if (Math.max(b - a, 2 * R) < SMALL) return; }
     const M = [cell, 1 / CELL_M[cell >= 0 ? cell : 8], 0, 0], E = [opts.base ?? o[1], 0, 0, 0];
     // basis perpendicular to the axis
     const a = new THREE.Vector3(...ax).normalize();

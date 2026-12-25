@@ -22,7 +22,7 @@ import { watchContextLoss } from './render/contextloss.js';
 import { createWarmup } from './render/warmup.js'; // (perf r3)
 import { REFL_LAYER } from './world/water.js';
 import { BIG_CASTER_LAYER } from './render/csm.js';
-import { isLite, dprCap, LITE_TEX } from './render/quality.js'; // (GalStrike) Lite mode (phones / tablets)
+import { isLite, dprCap, LITE_TEX, watchTabKill } from './render/quality.js'; // (GalStrike) Lite mode (phones / tablets)
 
 const params = new URLSearchParams(location.search);
 const shotName = params.get('shot');
@@ -67,6 +67,7 @@ if (renderer.capabilities.reversedDepthBuffer && !params.has('nozfix')) {
 }
 document.body.appendChild(renderer.domElement);
 watchContextLoss(renderer.domElement, () => window.__ctx);
+if (!shotName) watchTabKill();
 
 const scene = new THREE.Scene();
 // far plane 150 km (foundation agent): the harbour, far shores and distant hinterland run out to the (fogged) true

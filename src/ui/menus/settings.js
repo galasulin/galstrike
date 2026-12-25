@@ -3,7 +3,7 @@
 // HUD), gameplay (world markers, reset progress). Persisted in the save's settings block; applied through sys.applySettings().
 // (i18n) every label comes from src/ui/i18n.js (set.* keys); the Language row switches the whole UI live.
 import { t, lang, setLang } from '../i18n.js';
-import { getQuality, isLite } from '../../render/quality.js';
+import { getQuality, isLite, isPhone, clearStepDown } from '../../render/quality.js';
 
 export function createSettingsPage(sys) {
   const { save, audio } = sys;
@@ -33,7 +33,7 @@ export function createSettingsPage(sys) {
     renderCats();
     if (cat === 'graphics') main.innerHTML = `<div class="sys-h3">${t('set.cat.graphics')}</div>
       ${seg('quality', [O('low', 'low'), O('med', 'medium'), O('high', 'high')], 'set.quality', 'set.quality.sub')}
-      ${seg('lite', [O('auto', 'auto'), O('on', 'on'), O('off', 'off')], 'set.lite', isLite() ? 'set.lite.subOn' : 'set.lite.subOff')}
+      ${seg('lite', [O('auto', 'auto'), O('on', 'on'), O('phone', 'phone'), O('off', 'off')], 'set.lite', isPhone() ? 'set.lite.subPhone' : isLite() ? 'set.lite.subOn' : 'set.lite.subOff')}
       ${range('renderScale', 0.6, 1.25, 0.05, 'set.renderScale', 'set.renderScale.sub', FMT.renderScale)}
       ${seg('timeOfDay', [O('day', 'day'), O('morning', 'morning'), O('sunrise', 'sunrise'), O('sunset', 'sunset'), O('dusk', 'dusk'), O('night', 'night'), O('overcast', 'overcast')], 'set.tod', 'set.tod.sub')}
       ${seg('daySun', [O('a', 'midday'), O('b', 'lateMorning'), O('c', 'afternoon')], 'set.daySun', 'set.daySun.sub')}
@@ -73,7 +73,7 @@ export function createSettingsPage(sys) {
       const k = sg.dataset.k; let v = b.dataset.v; if (v === 'true' || v === 'false') v = v === 'true'; else if (v !== '' && !isNaN(+v)) v = +v;
       if (k === 'lang') { audio.sfx.select(); setLang(v); render(); return; } // (i18n) saved in settings.lang by setLang
       if (k === 'crimes') { sys.crimes.enable(v); S().crimesOn = v; save.markDirty(); render(); audio.sfx.select(); return; }
-      S()[k] = v; if (k === 'quality') S().qualityManual = true; save.markDirty(); audio.sfx.select();
+      S()[k] = v; if (k === 'quality') S().qualityManual = true; if (k === 'quality' || k === 'lite') clearStepDown(); save.markDirty(); audio.sfx.select();
       if (k === 'lite') { save.flush(); const u = new URL(location.href); u.searchParams.delete('lite'); location.href = u.toString(); return; } // (GalStrike) textures / population are set at load
       if (k === 'quality') { save.flush(); if (v !== curQ) { const u = new URL(location.href); u.searchParams.set('q', v); location.href = u.toString(); return; } }
       sys.applySettings(); render();

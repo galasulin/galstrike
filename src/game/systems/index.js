@@ -30,9 +30,9 @@ import { createTitle } from '../../ui/menus/title.js';
 import { createPhotoUI } from '../../ui/menus/photo.js';
 import { createTouch } from '../../ui/touch.js';
 import { t as i18nT, bindSave } from '../../ui/i18n.js';
-import { getQuality, gpuTierFromName, gpuName, isLite, dprCap } from '../../render/quality.js';
+import { getQuality, gpuTierFromName, gpuName, isLite, isPhone, capPreset, dprCap } from '../../render/quality.js';
 
-function detectGpuTier(renderer) { return isLite() ? 'low' : gpuTierFromName(gpuName(renderer.getContext())); } // (GalStrike) Lite mode boots 'low'
+function detectGpuTier(renderer) { return isLite() ? 'low' : capPreset(gpuTierFromName(gpuName(renderer.getContext()))); } // (GalStrike) Lite mode boots 'low'
 
 export function initSystems(ctx) {
   if (ctx.sys) return ctx.sys;
@@ -50,12 +50,12 @@ export function initSystems(ctx) {
       st.qualityAuto = tier; st.quality = tier; st.renderScale = tier === 'low' ? 0.8 : 1;
       save.flush();
       const cur = getQuality().name; // the preset this load actually booted with (render/quality.js already probes the GPU)
-      if (cur !== tier) { const u = new URL(location.href); if (tier === 'high') u.searchParams.delete('q'); else u.searchParams.set('q', tier); location.replace(u.toString()); return null; }
+      if (cur !== tier && !isPhone()) { const u = new URL(location.href); if (tier === 'high') u.searchParams.delete('q'); else u.searchParams.set('q', tier); location.replace(u.toString()); return null; }
     }
   }
   // saved graphics preset (quality is chosen from the URL at boot by render/quality.js)
-  if (save.persistent && !q.has('q') && save.state.settings.quality && save.state.settings.quality !== getQuality().name) {
-    const u = new URL(location.href); u.searchParams.set('q', save.state.settings.quality); location.replace(u.toString()); return null;
+  if (save.persistent && !q.has('q') && !isPhone() && save.state.settings.quality && capPreset(save.state.settings.quality) !== getQuality().name) {
+    const u = new URL(location.href); u.searchParams.set('q', capPreset(save.state.settings.quality)); location.replace(u.toString()); return null;
   }
   ctx.events = events;
   const audio = createAudio();

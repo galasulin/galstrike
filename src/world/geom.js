@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GrowBuf } from './growbuf.js';
 import { packVerts, RowTable } from './pack.js';
+import { smallPiece } from '../render/quality.js';
 
 const _m = new THREE.Matrix4();
 const _v = new THREE.Vector3();
@@ -106,6 +107,7 @@ export class MB {
 // colours as normalised 16-bit integers; colour.a = part id (4 bits) + u (12 bits; the shader reads u for the timber staves).
 const s16 = (v) => Math.round((v < -1 ? -1 : v > 1 ? 1 : v) * 32767), u16 = (v) => Math.round((v < 0 ? 0 : v > 1 ? 1 : v) * 65535);
 // (GalStrike memory) 16 bytes a vertex once built (pack.js): the city uses ~8 K different detail colours, kept in one small table
+const SMALL = smallPiece();
 export const detailColors = new RowTable(), detailRows = { value: null }; // detailRows: the table's texture, made once every tile is built (city.js)
 export class DetailMB extends MB {
   constructor(big = false) { super(); // (load) big: a city tile, starts at ~1.1 MB, a quarter of what a typical tile ends with: two or three doublings instead of eleven
@@ -128,6 +130,9 @@ export class DetailMB extends MB {
     return this.v++;
   }
   quad(a, b, c, d) { const I = this.i, o = I.room(6), A = I.a; A[o] = a; A[o + 1] = b; A[o + 2] = c; A[o + 3] = a; A[o + 4] = c; A[o + 5] = d; }
+  // (GalStrike) phone tier: small pieces are not built at all (their collision stays: it has its own solids)
+  box(x0, y0, z0, x1, y1, z1, faces) { return SMALL && Math.max(x1 - x0, y1 - y0, z1 - z0) < SMALL ? this : super.box(x0, y0, z0, x1, y1, z1, faces); }
+  cyl(cx, y0, cz, r0, r1, h, seg, caps, smooth) { return SMALL && Math.max(h, 2 * r0, 2 * r1) < SMALL ? this : super.cyl(cx, y0, cz, r0, r1, h, seg, caps, smooth); }
   merge() { throw new Error('DetailMB: merge is not supported'); }
   build() {
     const n = this.v, C = this.c.a, A = new Uint16Array(n), B = new Uint16Array(n);
