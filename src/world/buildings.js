@@ -2579,8 +2579,8 @@ export function createDetailMaterial(T) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uni);
     sh.vertexShader = packVertex(sh.vertexShader).replace('#include <common>', '#include <common>\nflat varying float vPart; varying vec3 vWP; varying vec3 vWN; varying vec2 vUv2;' + PACK_PARS) // (GalStrike perf) part + u: see DetailMB in geom.js
-      .replace('#include <color_vertex>', 'uvec4 pkR = packRow(int(packU16(aRow.x) + 0.5)); vColor = vec4(vec3(packHalves(pkR.x), float(pkR.y)) / 65535.0, 1.0);')
-      .replace('#include <fog_vertex>', '#include <fog_vertex>\nfloat pk = packU16(aRow.y); vPart = floor(pk / 4096.0); vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal); vUv2 = vec2((pk - vPart * 4096.0) / 4095.0, 0.0);');
+      .replace('#include <color_vertex>', 'uvec4 pkR = packRow(aRow.x & 65535); vColor = vec4(vec3(packHalves(pkR.x), float(pkR.y)) / 65535.0, 1.0);')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\nfloat pk = float(aRow.y & 65535); vPart = floor(pk / 4096.0); vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal); vUv2 = vec2((pk - vPart * 4096.0) / 4095.0, 0.0);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform sampler2D tNoise; ${T.detailNrm ? 'uniform sampler2D tDetail;' : ''}
       flat varying float vPart; varying vec3 vWP; varying vec3 vWN; varying vec2 vUv2;
