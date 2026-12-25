@@ -65,14 +65,15 @@ const savedSettings = () => { try { return JSON.parse(localStorage.getItem('gals
 // textures, fewer people and cars, short shadows)
 //   ?lite=0 / 1 / 2 or Settings > Graphics choose one; auto: phones -> 2, tablets -> 1 (2 with little memory), a computer
 //   with a mouse -> 1, or 0 when it reports 8 GB or more and has a strong GPU: high quality peaks at ~7 GB, and an 8 GB
-//   laptop reports the same deviceMemory as a 32 GB one. Browsers without deviceMemory (Firefox, Safari) get 1 too. Medium
+//   laptop reports the same deviceMemory as a 32 GB one. In browsers without
+//   deviceMemory (Firefox, Safari) the GPU name alone decides; Safari only says "Apple GPU", so it gets 1. Medium
 //   or High picked by hand (or with ?q=) keeps a computer with more than 4 GB out of Lite mode
 const touchOnly = () => { try { const mm = q => typeof matchMedia === 'function' && matchMedia(q).matches; return mm('(pointer: coarse)') && !mm('(any-pointer: fine)'); } catch (e) { return false; } };
 // a dedicated or otherwise strong GPU. Not: integrated ones (Intel UHD / Iris, Radeon Graphics, Vega 8), plain Apple M, small
 // laptop / office cards (GeForce MX, GT)
 export const strongGpu = (name) => /nvidia|geforce|quadro|radeon(\(tm\))? (rx|pro)\b|apple m\d+ (pro|max|ultra)|arc\(tm\) [ab]\d{3}/i.test(name) && !/geforce (mx|gt )|vega ([2-9]|1[01]) graphics/i.test(name);
 export function liteAuto({ touch = touchOnly(), mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency, side = Math.min(screen.width, screen.height), gpu = () => probeGpu(), manual = false } = {}) {
-  if (!touch) return mem <= 4 ? 1 : manual || (mem >= 8 && strongGpu(gpu())) ? 0 : 1; // deviceMemory: undefined outside Chromium
+  if (!touch) return mem <= 4 ? 1 : manual || (!(mem < 8) && strongGpu(gpu())) ? 0 : 1; // deviceMemory: undefined outside Chromium
   if (side < 600 || mem <= 4 || cores <= 4) return 2;
   return /mali-(4|t|g[35]|g7[126])|adreno \(tm\) [3-6]\d\d|powervr/i.test(gpu()) ? 2 : 1;
 }
