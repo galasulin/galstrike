@@ -173,6 +173,7 @@ export function createMapPage(sys) {
   }
   // tower payoff: fly to the district and play the unscramble
   let revealAnim = null;
+  el.querySelector('.reveal-hint').addEventListener('click', () => sys.pause.close()); // 'continue' is a button too: a phone has no Esc
   function reveal(id) {
     const d = data.districts.find(x => x.id === id); if (!d) return;
     const r = d.rect, x0 = Math.max(r.x0, LAND.x0), x1 = Math.min(r.x1, LAND.x1);

@@ -106,15 +106,17 @@ export function createMissions(sys) {
       ${r.ok ? `<div class="rk rk-${r.rank}">${r.rank}</div>` : '<p class="why"></p>'}
       ${rows.map(([n, v, d]) => `<div class="ln"><span>${n}${d ? `<i>${d}</i>` : ''}</span><b><bdi>+${v}</bdi></b></div>`).join('')}
       ${r.ok ? `<div class="ln tot"><span>${t('mres.score')}${r.best ? `<em>${t('mres.newBest')}</em>` : ''}</span><b>${r.score}</b></div><div class="xp"><bdi>+${r.xp} XP</bdi></div>` : ''}
-      <div class="keys">${r.ok ? `<span><span class="sys-key">Enter</span>${t('key.continue')}</span>` : `<span><span class="sys-key">Enter</span>${t('key.retry')}</span><span><span class="sys-key">Backspace</span>${t('key.dismiss')}</span>`}</div></div>`;
+      <div class="keys">${r.ok ? `<span data-r="go"><span class="sys-key">Enter</span>${t('key.continue')}</span>` : `<span data-r="go"><span class="sys-key">Enter</span>${t('key.retry')}</span><span data-r="no"><span class="sys-key">Backspace</span>${t('key.dismiss')}</span>`}</div></div>`;
     res.querySelector('h3').textContent = r.title; if (!r.ok) res.querySelector('.why').textContent = r.reasonKey ? t(r.reasonKey) : r.reason;
     res.classList.remove('on'); void res.offsetWidth; res.classList.add('on');
   }
   function hideResult() { result = null; res.classList.remove('on'); }
+  const answer = go => { const r = result; if (!r) return; hideResult(); if (!go) audio.sfx.back(); else if (!r.ok) start(r.id); else audio.sfx.select(); };
+  res.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) answer(b.dataset.r === 'go'); });
   flow.onKey((e, mode) => {
     if (mode !== 'play' || !result || e.repeat) return false;
-    if (e.code === 'Enter' || e.code === 'NumpadEnter') { const r = result; hideResult(); if (!r.ok) start(r.id); else audio.sfx.select(); return true; }
-    if (e.code === 'Backspace') { hideResult(); audio.sfx.back(); return true; }
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') { answer(true); return true; }
+    if (e.code === 'Backspace') { answer(false); return true; }
     return false;
   });
 

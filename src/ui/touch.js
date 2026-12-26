@@ -78,12 +78,17 @@ body.touch-ui #sys-root .sys-prompt .ring b { font-size: 0; }
   display: none; align-items: center; justify-content: center; gap: 6px; width: auto; padding: 0 14px; pointer-events: auto; touch-action: none; color: #fff;
   background: rgba(9,17,42,.7); box-shadow: inset 0 0 0 2px rgba(185,198,230,.55); font: 800 14px/1 var(--sys-head, sans-serif); letter-spacing: .14em; }
 #touch-back.on { display: flex; }
+/* no key names on a touch screen: 'continue' / 'retry' / 'dismiss' are buttons */
+body.touch-ui .sys-menu .tabs .qe, body.touch-ui .sys-menu .foot .hints, body.touch-ui .sys-map .zoomhint, body.touch-ui .sys-photo .hints { display: none; }
+body.touch-ui .sys-mres .keys .sys-key { display: none; }
+body.touch-ui .sys-mres.on .keys > span { pointer-events: auto; min-height: 44px; padding: 0 18px; display: inline-flex; align-items: center; border: 1px solid var(--sys-line); background: rgba(255,255,255,.08); color: #fff; }
+body.touch-ui .sys-map .reveal-hint .sys-key { display: none; } body.touch-ui .sys-map .reveal-hint.on { pointer-events: auto; }
 #touch-back.down { background: rgba(227,38,47,.78); }
 /* pause menu on a phone held sideways: room for Back in the header, no keyboard hints, and every side list scrolls inside the
    screen instead of running under the footer */
 @media (max-height: 520px) {
   body.touch-ui .sys-menu .top { height: 64px; padding-inline-end: calc(env(safe-area-inset-right, 0px) + 112px); gap: 10px; }
-  body.touch-ui .sys-menu .brand, body.touch-ui .sys-menu .tabs .qe, body.touch-ui .sys-menu .foot .hints, body.touch-ui .sys-map .zoomhint { display: none; }
+  body.touch-ui .sys-menu .brand { display: none; }
   body.touch-ui .sys-menu .stats .xpcol { display: none; }
   body.touch-ui .sys-menu .tabs { justify-content: flex-start; }
   body.touch-ui .sys-menu .foot { height: 26px; }
@@ -125,7 +130,7 @@ const I = {
   pause: '<path d="M9 6 V18 M15 6 V18"/>',
   map: '<path d="M4 6 L9 4 L15 6 L20 4 V18 L15 20 L9 18 L4 20 Z M9 4 V18 M15 6 V20"/>',
 };
-import { t as tr, onLangChange } from './i18n.js';
+import { t as tr, onLangChange, setTouchText } from './i18n.js';
 const svg = k => `<svg viewBox="0 0 24 24">${I[k]}</svg>`;
 
 export function createTouch(sys) {
@@ -157,7 +162,9 @@ export function createTouch(sys) {
     const style = document.createElement('style'); style.id = 'touch-css'; style.textContent = CSS; document.head.appendChild(style);
     document.body.classList.add('touch-ui');
     try { document.exitPointerLock?.(); } catch {}
+    setTouchText();
     const hint = document.querySelector('.gs-title .hint'); if (hint) hint.textContent = tr('touch.tapSelect');
+    const snd = document.querySelector('.gs-title .sndnote'); if (snd) snd.textContent = tr('title.sndnote');
 
     const root = document.createElement('div'); root.id = 'touch-ui';
     const B = (cls, key, label, extra = '') => `<div class="btn ${cls} ${extra}" data-k="${key}">${svg(I[key] ? key : 'zip')}<span data-i="touch.${label.toLowerCase()}"></span></div>`; // (i18n) label = key suffix

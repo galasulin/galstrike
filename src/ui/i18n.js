@@ -32,7 +32,10 @@ const subs = new Set();
 export const lang = () => cur;
 export const isRtl = () => cur === 'he';
 
+let touch = false;
+export const setTouchText = () => { touch = true; }; // from the first touch on: '<key>@touch' wins over '<key>'
 export function t(key, vars, fallback) {
+  if (touch && en[key + '@touch']) key += '@touch';
   let v = cur === 'he' ? he[key] : undefined;
   if (v == null) v = en[key];
   if (v == null) v = fallback ?? key;
@@ -231,6 +234,11 @@ export const en = {
   'hud.help.zip': 'Web-zip to ◯ point &amp; perch · air web-dash', 'hud.help.rope': 'While perched: web tightrope to the ◯ point · W / S walk the line · A / D sway · Space jump off',
   'hud.help.wallzip': 'Wall zip upward', 'hud.help.boost': 'Quick web boost (in air)', 'hud.help.dive': 'Hold while falling: head-first dive',
   'hud.help.sling': 'On ground, Ctrl + Left / Right Mouse: web slingshot', 'hud.help.drop': 'Dive (hold in air) · drop off wall / perch', 'hud.help.toggle': 'Toggle this help',
+  // on a touch screen: the same lines, naming the on-screen button instead of a key (see t)
+  'crime.onCarText@touch': 'Hold USE to web it to the road', 'crime.holdWeb@touch': 'Hold USE — web the car', 'crime.zipOnto@touch': 'USE: web-zip onto the car',
+  'crime.leftStrike@touch': '{a} of {b} left — STRIKE: Web Strike', 'cp.frameIt@touch': 'Frame it and tap USE, or capture it in Photo Mode.',
+  'map.tw.text@touch': 'Reach the rooftop and hold USE to activate. Reveals this district.', 'map.lm.text@touch': 'Get it in frame and tap USE (or use Photo Mode).',
+  'title.sndnote@touch': 'Sound starts with your first tap. To mute: Settings, Audio.', 'title.pressMute@touch': 'To mute: Settings, Audio', 'title.pressUnmute@touch': 'To unmute: Settings, Audio',
 };
 
 // ================================================================================================= עברית
@@ -512,4 +520,8 @@ export const he = {
   'photo.pose.wall.name': 'היצמדות לקיר', 'photo.pose.guard.name': 'עמידת קרב', 'photo.pose.kick.name': 'בעיטה מסתובבת', 'photo.pose.flip.name': 'סלטה קדימה', 'photo.pose.dive.name': 'צלילת ברבור',
   'photo.sticker.thwip.name': 'ת׳וויפ!', 'photo.sticker.emblem.name': 'לוגו עכביש', 'photo.sticker.stamp.name': 'חותמת תאריך', 'photo.sticker.bugle.name': 'חותמת ביוגל',
   'photo.sticker.burst.name': 'פיצוץ פאו', 'photo.sticker.sig.name': 'חתימה',
+  'crime.onCarText@touch': 'החזק את "פעולה" כדי להדביק אותה לכביש', 'crime.holdWeb@touch': 'החזק את "פעולה" — הדבק את המכונית', 'crime.zipOnto@touch': '"פעולה": זינוק קורים אל המכונית',
+  'crime.leftStrike@touch': 'נשארו {a} מתוך {b} — "מכה": מכת קורים', 'cp.frameIt@touch': 'הכנס אותו לפריים והקש על "פעולה", או צלם אותו במצב צילום.',
+  'map.tw.text@touch': 'הגע לגג והחזק את "פעולה" כדי להפעיל. חושף את הרובע.', 'map.lm.text@touch': 'הכנס אותו לפריים והקש על "פעולה" (או השתמש במצב צילום).',
+  'title.sndnote@touch': 'הסאונד מתחיל בנגיעה הראשונה. להשתקה: הגדרות, שמע.', 'title.pressMute@touch': 'להשתקה: הגדרות, שמע', 'title.pressUnmute@touch': 'להפעלת הסאונד: הגדרות, שמע',
 };
