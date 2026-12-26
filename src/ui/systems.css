@@ -213,7 +213,7 @@
 .sys-map .legend .dist small { font: 600 12px var(--sys-head); letter-spacing: .24em; color: var(--sys-soft); text-transform: uppercase; }
 .sys-map .legend .dist .pbar { height: 3px; background: rgba(255,255,255,.15); margin-top: 10px; }
 .sys-map .legend .dist .pbar i { display: block; height: 100%; background: var(--sys-red); }
-.sys-map .card { position: absolute; width: 300px; padding: 16px 18px; pointer-events: auto; transition: opacity .15s, transform .2s; }
+.sys-map .card { position: absolute; width: 300px; background: #0a1128; padding: 16px 18px; pointer-events: auto; transition: opacity .15s, transform .2s; }
 .sys-map .card.hide { opacity: 0; transform: translateY(6px); pointer-events: none; }
 .sys-map .card h5 { margin: 0; font: 800 22px/1.05 var(--sys-head); letter-spacing: .08em; text-transform: uppercase; }
 .sys-map .card small { display: block; font: 600 12px var(--sys-head); letter-spacing: .24em; color: var(--sys-red); text-transform: uppercase; margin-bottom: 4px; }

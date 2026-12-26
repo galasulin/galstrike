@@ -434,7 +434,10 @@ export function createMapPage(sys) {
     if (it.teleport) btn(t('map.btn.tp'), 'red', () => { hideCard(); sys.pause.close(true); travel.teleportTo(it.x, it.z); }); // (user r-mapteleport)
     btn(t('map.btn.wp'), '', () => { travel.setWaypoint(new THREE.Vector3(it.x, 0, it.z)); hideCard(); dirty = true; });
     const r = el.getBoundingClientRect();
-    card.style.left = (isRtl() ? Math.max(10, mx - 324) : Math.min(r.width - 320, mx + 24)) + 'px'; // (i18n) RTL: card opens to the left of the cursor card.style.top = Math.min(r.height - 200, Math.max(10, my - 40)) + 'px';
+    // next to the pressed spot (RTL: to its left), clear of the legend when the screen is wide enough for both
+    const w = card.offsetWidth, L = el.querySelector('.legend').getBoundingClientRect(), free = L.right - r.left + 10, lo = free + w + 10 <= r.width ? free : 10;
+    card.style.left = Math.min(r.width - w - 10, Math.max(lo, isRtl() ? mx - w - 24 : mx + 24)) + 'px';
+    card.style.top = Math.max(10, Math.min(r.height - card.offsetHeight - 10, my - 40)) + 'px';
     card.classList.remove('hide'); audio.sfx.select();
   }
   function hideCard() { card.classList.add('hide'); }

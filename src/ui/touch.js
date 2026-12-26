@@ -315,7 +315,7 @@ export function createTouch(sys) {
       if (!menuTouch() || isForm(e.target) || !e.target.closest?.('#sys-root')) return;
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, target: e.target });
       if (fingers.size === 1) { primary = e.pointerId; mouseEv('mousedown', e, e.target); }
-      else if (fingers.size === 2) { const [a, b] = [...fingers.values()]; pinchD = Math.hypot(a.x - b.x, a.y - b.y); }
+      else if (fingers.size === 2) { if (primary !== null) { primary = null; mouseEv('mouseup', e, e.target, { button: 1 }); } /* a pinch ends the drag and is not a tap */ const [a, b] = [...fingers.values()]; pinchD = Math.hypot(a.x - b.x, a.y - b.y); }
     }, true);
     document.addEventListener('pointermove', e => {
       const f = fingers.get(e.pointerId); if (!f) return;
