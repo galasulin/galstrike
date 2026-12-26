@@ -10,6 +10,7 @@
 // Plus: wet bands (dark, algae-stained tidal strip) along every bulkhead / seawall / pier edge, and a horizon skirt
 // just inside the far plane.
 import * as THREE from 'three';
+import { bigData } from '../render/bigdata.js';
 import { G, distToShore, LAND_POLY } from './layout.js';
 import { FAR_LANDS } from './farshore.js';
 import { phoneNum } from '../render/quality.js';
@@ -250,7 +251,7 @@ function shoreMap() {
     if (x < W - 1) d = Math.min(d, D[i + 1] + a); if (y < H - 1) { d = Math.min(d, D[i + W] + a); if (x < W - 1) d = Math.min(d, D[i + W + 1] + b); if (x > 0) d = Math.min(d, D[i + W - 1] + b); } D[i] = d; }
   const out = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) out[i] = Math.min(255, Math.round(D[i] / 400 * 255));
-  const tex = new THREE.DataTexture(out, W, H, THREE.RedFormat, THREE.UnsignedByteType);
+  const tex = bigData(new THREE.DataTexture(out, W, H, THREE.RedFormat, THREE.UnsignedByteType));
   tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.needsUpdate = true;
   return { texture: tex, box: new THREE.Vector4(X0, Z0, X1 - X0, Z1 - Z0) };

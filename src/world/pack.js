@@ -8,6 +8,7 @@
 // Direct3D has no 3 x 16-bit and no 'integer read as float' vertex formats (the browser would keep a second, converted copy):
 // position is declared with 4 values, normals are normalised, and 3 and 6-7 are read as integers
 import * as THREE from 'three';
+import { bigData } from '../render/bigdata.js';
 import { GrowBuf } from './growbuf.js';
 
 const Q = 32767, int = (a) => { a.gpuType = THREE.IntType; return a; };
@@ -74,7 +75,7 @@ export class RowTable {
     const h = Math.max(1, Math.ceil(this.n / W)), d = new Uint32Array(W * h * 4), R = this.r.a;
     for (let i = 0; i < this.n; i++) { d[i * 4] = R[i * 3]; d[i * 4 + 1] = R[i * 3 + 1]; d[i * 4 + 2] = R[i * 3 + 2]; }
     this.H = this.r = null;
-    const t = new THREE.DataTexture(d, W, h, THREE.RGBAIntegerFormat, THREE.UnsignedIntType); t.needsUpdate = true; // nearest, no mipmaps
+    const t = bigData(new THREE.DataTexture(d, W, h, THREE.RGBAIntegerFormat, THREE.UnsignedIntType)); t.needsUpdate = true; // nearest, no mipmaps
     return t;
   }
 }
@@ -97,7 +98,7 @@ export class FloatRows {
   }
   texture() { // once, after the last row
     const h = Math.max(1, Math.ceil(this.n / 409)), d = new Uint32Array(FW * h * 4); d.set(this.r.a.subarray(0, this.r.length)); this.H = this.r = null;
-    const t = new THREE.DataTexture(new Float32Array(d.buffer), FW, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; // nearest, no mipmaps
+    const t = bigData(new THREE.DataTexture(new Float32Array(d.buffer), FW, h, THREE.RGBAFormat, THREE.FloatType)); t.needsUpdate = true; // nearest, no mipmaps
     return t;
   }
 }

@@ -18,7 +18,7 @@ import { createPlayer } from './player/player.js';
 import { createInput } from './player/input.js';
 import { createHud } from './ui/hud.js';
 import { SHOTS } from './shots.js';
-import { uploadLightData } from './render/citylights.js'; import { limitToPhone } from './world/phonefar.js'; import { castOnce } from './render/castonce.js';
+import { uploadLightData } from './render/citylights.js'; import { limitToPhone } from './world/phonefar.js'; import { castOnce } from './render/castonce.js'; import { uploadBigData } from './render/bigdata.js';
 import { releaseAfterUpload, uploadNow } from './render/freegeo.js'; // (GalStrike perf)
 import { watchContextLoss } from './render/contextloss.js';
 import { createWarmup } from './render/warmup.js'; // (perf r3)
@@ -56,7 +56,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, dprCap()));
 renderer.capabilities.maxTextures = renderer.getContext().getParameter(0x8B4D);
 pickFacTable(renderer.capabilities.maxVertexTextures, renderer.capabilities.maxTextures);
 // (GalStrike) Lite: three.js downsizes any image texture above this on upload (ad / sign / road atlases 2048-4096 px)
-if (isLite()) renderer.capabilities.maxTextureSize = Math.min(renderer.capabilities.maxTextureSize, LITE_TEX);
+if (isLite()) { renderer.capabilities.maxTextureSize = Math.min(renderer.capabilities.maxTextureSize, LITE_TEX); uploadBigData(renderer); }
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = !params.has('noshadow'); // ?noshadow: A/B measurements
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;

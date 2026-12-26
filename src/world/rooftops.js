@@ -15,6 +15,7 @@
 // Contract: buildRooftops({ scene, gen, facadeMat, T }) -> Promise<{ update(camera), stats }>. Must run BEFORE the tile
 // facade meshes are built (it appends to gen.tiles' builders) and before props (props avoid our solids).
 import * as THREE from 'three';
+import { bigData } from '../render/bigdata.js';
 import { mulberry32, district, blockAt, ZFIX } from './layout.js';
 import { STYLE, LAYER } from './facade.js';
 import { KIND } from './collision.js';
@@ -234,7 +235,7 @@ class ETable {
   texture() {
     const d = new Float32Array(E_W * Math.max(1, Math.ceil(this.n / E_W)) * 4); d.set(this.b.a.subarray(0, this.b.length));
     this.b = this.one = this.all = this.last = null;
-    const t = new THREE.DataTexture(d, E_W, d.length / 4 / E_W, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; // nearest, no mipmaps
+    const t = bigData(new THREE.DataTexture(d, E_W, d.length / 4 / E_W, THREE.RGBAFormat, THREE.FloatType)); t.needsUpdate = true; // nearest, no mipmaps
     return t;
   }
 }

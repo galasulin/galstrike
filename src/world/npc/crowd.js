@@ -11,6 +11,7 @@
 //    wave, cheer, point, clap; they step back when he lands close, dodge when he walks into them; world.alarm()
 //    makes them cower/flee.
 import * as THREE from 'three';
+import { bigData } from '../../render/bigdata.js';
 import { G, mulberry32, streetsAt, inPark, shoreX, VMAP, MAPS, vmapAt } from '../layout.js'; // (layout2 r3) VMAP, vmapAt: Village walkers
 import { PARK_MEADOWS, meadowDist } from '../trees.js';
 import { tsCrowdSpots } from '../timessq.js'; // + timessq: static Times Square plaza crowd
@@ -702,7 +703,7 @@ export async function createCrowd({ scene, blocks, parkPaths, props, roads, phas
   if (bakeTex) { bakeTex.flipY = false; bakeTex.colorSpace = THREE.NoColorSpace; bakeTex.anisotropy = 4; bakeTex.needsUpdate = true; }
   const useBake = !!bakeTex && !!meta.bake && meta.variants[0]?.lods[0]?.uv !== undefined;
   const animData = new Float32Array(bin, meta.anim, meta.frames * meta.nb * 12);
-  const animTex = new THREE.DataTexture(animData, meta.nb * 3, meta.frames, THREE.RGBAFormat, THREE.FloatType);
+  const animTex = bigData(new THREE.DataTexture(animData, meta.nb * 3, meta.frames, THREE.RGBAFormat, THREE.FloatType));
   animTex.minFilter = animTex.magFilter = THREE.NearestFilter; animTex.needsUpdate = true;
   const ped = pedTex || new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
   ped.flipY = false; ped.colorSpace = THREE.SRGBColorSpace; ped.anisotropy = 4; ped.needsUpdate = true;
