@@ -5,6 +5,8 @@
 //   instanced meshes   only the instances around the camera are in the buffer; it is refilled every 40 m
 //   small props        benches, reeds, lamps, sign frames: a pixel or two at the haze, so their own shorter range (SMALL)
 //   hinterland         starts kilometres beyond the haze: hidden
+//   far draw calls     a whole-map or far mesh with no triangle in its range is hidden (REACH), so it costs no draw call;
+//                      boats are drawn only when one is near and not behind the camera
 //   city tiles         the ones beyond the haze leave the scene graph (checked every 40 m): they were never drawn, but
 //                      every pass still walked over each of them
 // Call it before the geometry's first upload.
@@ -15,7 +17,16 @@ const MERGED = /^(farCity|farCityRoofs|farCityMass|farBulkheads|sidewalks|markin
 const INSTANCED = { neonTubes: ['iO', 0, 2, 260], 'park-canopy-shade': ['aTree', 0, 1, 500] }; // attribute with the place, where its x and z are, how far it is drawn (m)
 
 const SMALL = { 'park-path-furniture': 220, 'park-wall-benches': 220, 'park-reeds': 220, 'park-lamps': 260, 'park-path-globes': 400, 'park-setpieces': 450, tsFrames: 280 }; // merged: how far they are drawn (m)
-const NEAR = { backpacks: 150, tsBollards: 180, tsPlanters: 220, tsHedges: 220, tsTrash: 180 }; // instanced, whole meshes: a backpack mesh is a 400 m cell
+const NEAR = { backpacks: 150, 'roof-trees': 400, tsBollards: 180, tsPlanters: 220, tsHedges: 220, tsTrash: 180, tsCafe: 150, tsGreens: 220, tsRoadDust: 150, 'park-blankets': 250, parkReeds: 280 }; // instanced, whole meshes: a backpack mesh is a 400 m cell
+
+// static merged meshes: hidden while their nearest triangle is farther than this (m); 0 = as far as the city is drawn
+const REACH = [
+  [/^ts(RoadWear\d*|CrossWear|RoadDust|Decals|Spill|Cafe|AO|Pavers)$/, 150], [/^ts(Shops|TKTS|Glass)$/, 300], // paint and dirt on the ground, shop fronts
+  [/^(park-(lamp-globes|blankets|hexpavers|water-shallows|ballfield-\w+|met-\w+|skylights)|parkReeds)$/, 280], [/^(park-drives|parkPaths)$/, 650],
+  [/^(farLand-|palisadesCliff|coastLawn|bridge(Stone|Steel|Cables|Deck|Truss)|farBulkheads|farCity|wetBands|highwayRoad|plazaPaving|billboard-ads|seawall|bladeFaces|park$|parkWater)/, 0],
+];
+const ROOF_ONLY = /^(roofAO|roofStreaks) /; // stains lying on the roofs: nobody on the street can see them
+const CELL = 64;
 
 const _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _p = new THREE.Vector3();
 
@@ -83,7 +94,46 @@ function instanced(mesh, [name, ix, iz, range]) {
   };
 }
 
-const TILE = /^(roofs|roofAO|roofStreaks|detail|facade|facadeLod) (\d+|super)$|^(signage$|coast-[mf]|farCanopy|(backpacks|tsBollards|tsPlanters|tsHedges|tsTrash)$)/;
+// hides a static mesh while none of its triangles is within range: returns update(eye), called when the camera moved
+export function reach(mesh, range) {
+  const g = mesh.geometry, pos = g.attributes.position, ix = g.index, n = (ix ?? pos).count, cells = new Set(), box = new THREE.Box3();
+  mesh.updateWorldMatrix(true, false);
+  for (let t = 0; t + 2 < n; t += 3) {
+    box.makeEmpty();
+    for (let k = 0; k < 3; k++) box.expandByPoint(_p.fromBufferAttribute(pos, ix ? ix.getX(t + k) : t + k).applyMatrix4(mesh.matrixWorld));
+    const x0 = Math.floor(box.min.x / CELL), x1 = Math.floor(box.max.x / CELL), z0 = Math.floor(box.min.z / CELL), z1 = Math.floor(box.max.z / CELL);
+    if ((x1 - x0 + 1) * (z1 - z0 + 1) > 4096) { // triangles kilometres long (land on the horizon): by its box
+      const b = new THREE.Box3().setFromBufferAttribute(pos).applyMatrix4(mesh.matrixWorld);
+      return (eye) => { mesh.visible = dist(b, eye) < range + 40; };
+    }
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) cells.add((x + 32768) * 65536 + z + 32768);
+  }
+  const C = Float64Array.from([...cells].flatMap(c => [Math.floor(c / 65536) - 32768, c % 65536 - 32768])), r2 = (range + 40) ** 2; // 40 m: how far the camera may move until the next check
+  return (eye) => {
+    let on = false;
+    for (let i = 0; i < C.length && !on; i += 2) {
+      const x = C[i] * CELL, z = C[i + 1] * CELL, dx = Math.max(0, x - eye.x, eye.x - x - CELL), dz = Math.max(0, z - eye.z, eye.z - z - CELL);
+      on = dx * dx + dz * dz < r2;
+    }
+    mesh.visible = on;
+  };
+}
+
+// moving instances (boats): drawn when one of them is within range and not behind the camera
+function moving(mesh, range) {
+  const eye = new THREE.Vector3(), dir = new THREE.Vector3();
+  return (cam) => {
+    eye.setFromMatrixPosition(cam.matrixWorld); dir.setFromMatrixColumn(cam.matrixWorld, 2).negate();
+    const a = mesh.instanceMatrix.array, l = Math.hypot(dir.x, dir.z); let on = false;
+    for (let i = 0; i < mesh.count && !on; i++) {
+      const x = a[i * 16 + 12] - eye.x, z = a[i * 16 + 14] - eye.z;
+      on = x * x + z * z < range * range && (l < 0.5 || (x * dir.x + z * dir.z) / l > -80);
+    }
+    mesh.visible = on;
+  };
+}
+
+const TILE = /^(roofs|roofAO|roofStreaks|detail|facade|facadeLod) (\d+|super)$|^(signage$|coast-[mf]|farCanopy|roof-trees$|(backpacks|tsBollards|tsPlanters|tsHedges|tsTrash|tsCafe|tsGreens|tsRoadDust|park-blankets|parkReeds)$)/;
 export function farTiles(root, far, margin = 60) {
   const T = [], s = new THREE.Sphere();
   root.updateMatrixWorld();
@@ -107,14 +157,26 @@ export function farTiles(root, far, margin = 60) {
 
 // returns update(camera), once per frame
 export function limitToPhone(root, far) {
-  const each = [], jobs = [];
+  const each = [], jobs = [], near = [], roof = [];
   root.traverse(o => {
     if (o.name === 'hinterland') o.visible = false;
     else if (INSTANCED[o.name] && o.geometry?.isInstancedBufferGeometry) jobs.push(() => each.push(instanced(o, INSTANCED[o.name])));
     else if (MERGED.test(o.name) && o.isMesh && !o.isInstancedMesh && o.geometry.index && !Array.isArray(o.material)) jobs.push(() => merged(o, far));
     else if (SMALL[o.name] && o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material)) jobs.push(() => { const g = o.geometry; if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)); merged(o, SMALL[o.name]); });
+    else if (/^boat(s-|Wakes$)/.test(o.name) && o.isInstancedMesh) each.push(moving(o, /ferry|barge|tour/.test(o.name) ? far : 500));
+    if (o.isMesh && !o.isInstancedMesh && o.visible && !o.geometry.isInstancedBufferGeometry) {
+      const r = SMALL[o.name] ?? REACH.find(([re]) => re.test(o.name))?.[1];
+      if (r !== undefined) jobs.push(() => { near.push(reach(o, r || far)); });
+      if (ROOF_ONLY.test(o.name)) roof.push(o);
+    }
   });
   for (const j of jobs) j();
   let tiles = null; // from the first frame on: until then the loading screen still uploads and compiles everything
-  return (camera) => { (tiles ??= farTiles(root, far))(camera); for (const f of each) f(camera); };
+  const last = new THREE.Vector3(1e9, 0, 0), eye = new THREE.Vector3(); let above = true;
+  return (camera) => {
+    (tiles ??= farTiles(root, far))(camera); for (const f of each) f(camera);
+    eye.setFromMatrixPosition(camera.matrixWorld);
+    if (above !== eye.y > 8) { above = eye.y > 8; for (const o of roof) o.userData.on ??= o.layers.mask, o.layers.mask = above ? o.userData.on : 0; } // layers: the tiles set visible themselves
+    if ((eye.x - last.x) ** 2 + (eye.z - last.z) ** 2 >= 1600) { last.copy(eye); for (const f of near) f(eye); }
+  };
 }

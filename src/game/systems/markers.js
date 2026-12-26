@@ -2,6 +2,7 @@
 //   research towers (lattice mast + dish + beacon), backpacks (webbed to walls / roofs), subway entrances,
 //   waypoint light pillar, tower "district scan" pulse. ~12 draw calls total.
 import * as THREE from 'three';
+import { phoneFar } from '../../render/quality.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -156,6 +157,8 @@ export function createMarkers(scene, renderer) {
   const beamGeo = new THREE.CylinderGeometry(0.5, 0.5, 360, 16, 1, true); beamGeo.translate(0, 180, 0);
   const crownGeo = (() => { const g = new THREE.TorusGeometry(1.35, 0.13, 8, 40); g.rotateX(Math.PI / 2); return g; })();
   const RED = new THREE.Color(2.6, 0.12, 0.1), BLUE = new THREE.Color(0.25, 1.1, 2.6);
+  const FAR = phoneFar(); // phone: a tower beyond the haze, a beam that is faded out or behind the camera: no draw call
+  const _fwd = new THREE.Vector3();
   function addTower(t) {
     const g = new THREE.Group(); g.position.copy(t.pos); g.rotation.y = (t.pos.x * 0.013 + t.pos.z * 0.007) % (Math.PI * 2);
     const m = new THREE.Mesh(towerGeo, std); m.castShadow = true; m.receiveShadow = true; g.add(m);
@@ -321,6 +324,11 @@ export function createMarkers(scene, renderer) {
         const d = camera ? Math.hypot(camera.position.x - T.g.position.x, camera.position.z - T.g.position.z) : 999;
         // beacon beam: reads from across the city, fades out up close; active towers keep a dimmer blue beam
         u.uFade.value = THREE.MathUtils.smoothstep(d, 40, 160) * (T.active ? 0.8 : 1) + T.flare * THREE.MathUtils.smoothstep(d, 15, 60);
+        if (FAR && camera) {
+          _fwd.setFromMatrixColumn(camera.matrixWorld, 2).negate(); const l = Math.hypot(_fwd.x, _fwd.z);
+          T.g.visible = d < FAR + 60;
+          T.beam.visible = u.uFade.value > 0.01 && (l < 0.5 || ((T.g.position.x - camera.position.x) * _fwd.x + (T.g.position.z - camera.position.z) * _fwd.z) / l > -20);
+        }
         const bs = THREE.MathUtils.clamp(d / 260, 1, 5) * (1 + T.flare * 2); T.beam.scale.set(bs, 1, bs);
       }
       for (let i = pulses.length - 1; i >= 0; i--) {

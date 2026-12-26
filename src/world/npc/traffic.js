@@ -222,7 +222,10 @@ export function createTraffic({ scene, roads, phase, geos, mats, models = null }
   const rnd = mulberry32(globalThis.__trafficSeed ?? 99); // (probe: 2 seeds)
   const player = { pos: new THREE.Vector3(1e9, 0, 0), vel: new THREE.Vector3(), t: -1, ground: 0 };
 
-  const pickType = (L, r) => {
+  // phone: 9 of the 15 models (each one is a draw call per level of detail); paint colours still vary
+  const FEW = phoneNum('pcarfew', 1, 0) ? { taxi: 'taxi_gr', taxi_mv: 'taxi_hy', sedan2: 'sedan', cross: 'suv', pickup: 'suv2', tour: 'bus' } : {}, few = t => FEW[t] ?? t;
+  const pickType = (L, r) => few(pickAny(L, r));
+  const pickAny = (L, r) => {
     const big = L.kind !== 'st' && L.lane === 1;
     if (big && r < 0.07) return 'bus';   // (street r9) more MTA buses / box trucks in the mix
     if (big && r < 0.09) return 'tour';
@@ -373,7 +376,8 @@ export function createTraffic({ scene, roads, phase, geos, mats, models = null }
       {
         const r2 = mulberry32((L.id * 69621 + (lat > 0 ? 7 : 3)) >>> 0);
         const av = L.kind !== 'st';
-        const put = (type, sAt, latOff, haz) => {
+        const put = (kind, sAt, latOff, haz) => {
+          const type = few(kind);
           const T = VTYPES[type];
           if (sAt < 8 || sAt > L.len - 10) return;
           const x = L.ax + L.dx * sAt + rx * latOff, z = L.az + L.dz * sAt + rz * latOff;
@@ -400,6 +404,7 @@ export function createTraffic({ scene, roads, phase, geos, mats, models = null }
           else if (type === 'suv') type = h < 0.32 ? 'suv' : h < 0.6 ? 'cross' : h < 0.88 ? 'suv2' : 'pickup';
           else if (type === 'truck') type = h < 0.45 ? 'van' : 'truck';
         }
+        type = few(type);
         const T = VTYPES[type];
         if (type === 'truck' || type === 'van' || type === 'pickup') s += 1.3;
         const x = L.ax + L.dx * s + rx * off + (rng() - 0.5) * 0.2, z = L.az + L.dz * s + rz * off + (rng() - 0.5) * 0.2;

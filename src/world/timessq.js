@@ -1527,6 +1527,7 @@ export function buildTimesSquare({ scene, gen }) {
   cans.forEach(([x, z], i) => { m4.makeTranslation(x, CH, z); canI.setMatrixAt(i, m4); aoBlob(x, z, 0.6, 0.6, 0.55); S.cyl(x, z, CH, CH + 0.9, 0.3, 0.33, 'equipment'); S.cyl(x, z, CH + 0.9, CH + 1.02, 0.35, 0.3, 'equipment'); });
   canI.castShadow = canI.receiveShadow = true; canI.computeBoundingSphere(); scene.add(canI);
   for (const m of [pots, hedges, hCards, cones, cCards, balls, bCards, bol, ...cafeI]) { m.castShadow = true; m.receiveShadow = true; m.computeBoundingSphere(); scene.add(m); }
+  for (const m of [hCards, cones, cCards, balls, bCards, ...cafeI]) m.name ||= 'tsGreens'; // (phone) drawn near only, see phonefar.js
   pots.name = 'tsPlanters'; hedges.name = 'tsHedges'; bol.name = 'tsBollards';
 
   // ---------------------------------------------------------------- plaza crowd (static standers, npc/crowd.js renders them)
