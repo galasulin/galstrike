@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { loadFonts } from './fonts.js';
 import { createReticle } from './reticle.js';
+import { texels } from './texels.js';
 import { t as tr, onLangChange } from './i18n.js';
 
 const COL = { street: '#0a1648', block: '#95b4f5', blockHi: '#b4cbff', water: '#1b4f86', shore: '#5da6e6', park: '#2f63b0', sidewalk: '#16266a', bg: '#0c1c55' };
@@ -132,7 +133,8 @@ export function createHud({ player, world, camera }) {
     fill(buildings, COL.block, COL.blockHi);
     // (systems) a silently failed canvas allocation leaves it blank -> read a few building centres back; retry smaller
     const probe = buildings.filter((_, i) => i % 97 === 0).slice(0, 8); let okN = 0;
-    for (const b of probe) { const [x, z] = b.pts[0], [x2, z2] = b.pts[2] || b.pts[0]; const d = g.getImageData(Math.floor(((x + x2) / 2 - ox) * PX_PER_M), Math.floor(((z + z2) / 2 - oz) * PX_PER_M), 1, 1).data; if (d[3] > 0 && d[0] + d[1] + d[2] > 150) okN++; }
+    const T = texels(off, probe.map(b => { const [x, z] = b.pts[0], [x2, z2] = b.pts[2] || b.pts[0]; return [((x + x2) / 2 - ox) * PX_PER_M, ((z + z2) / 2 - oz) * PX_PER_M]; }));
+    for (let i = 0; i < T.length; i += 4) if (T[i + 3] > 0 && T[i] + T[i + 1] + T[i + 2] > 150) okN++;
     if (probe.length && !okN) { off = null; offCtx = null; if (PX_PER_M > 0.35) PX_PER_M *= 0.7; console.warn('[hud] minimap canvas blank, rebuilding at', PX_PER_M.toFixed(2), 'px/m'); return false; }
     return true;
   }

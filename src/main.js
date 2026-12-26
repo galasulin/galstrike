@@ -142,7 +142,7 @@ if (shotName) {
   window.__shotInfo = `${renderer.info.render.calls} calls, ${renderer.info.render.triangles} tris`;
   window.__shotReady = true;
 } else {
-  const clock = new THREE.Clock();
+  const clock = new THREE.Timer();
   // (GalStrike) dynamic resolution: when frames run slow for a while, drop the internal resolution in 10 % steps
   // (down to 55 %), and climb back when there is headroom. Resizes are rate-limited (render targets reallocate).
   // ?nodynres disables it.
@@ -178,7 +178,7 @@ if (shotName) {
   // frame of dt seconds (deterministic frame-by-frame captures of fast motion)
   ctx.stepFrame = dt => frame(dt);
   renderer.setAnimationLoop(() => {
-    const d = Math.min(clock.getDelta(), 1 / 20);
+    clock.update(); const d = Math.min(clock.getDelta(), 1 / 20);
     if (!ctx.manualStep) frame(d);
   });
 }

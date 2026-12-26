@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { badgeImage, badge } from './icons.js';
 import { t, isRtl, onLangChange } from '../i18n.js';
+import { texels } from '../texels.js';
 
 let PXM = 0.6;              // base-map pixels per metre (lowered automatically if the big canvas fails to allocate)
 const K_UP = 0.3, K_E = 0.07; // oblique extrusion: map-metres of north / east roof shift per metre of height
@@ -137,7 +138,8 @@ export function createMapPage(sys) {
     // a silently failed allocation leaves the canvas transparent: read a few texels back (block centres) and retry
     // smaller if nothing was drawn
     const probe = (f.blocks || []).filter((_, i) => i % 37 === 0).slice(0, 6);
-    let ok = 0; for (const bl of probe) { const d = c.getImageData(Math.floor(X((bl.x0 + bl.x1) / 2)), Math.floor(Z((bl.z0 + bl.z1) / 2)), 1, 1).data; if (d[3] > 0 && (d[0] + d[1] + d[2]) > 20) ok++; }
+    let ok = 0; const T = texels(c.canvas, probe.map(bl => [X((bl.x0 + bl.x1) / 2), Z((bl.z0 + bl.z1) / 2)]));
+    for (let i = 0; i < T.length; i += 4) if (T[i + 3] > 0 && T[i] + T[i + 1] + T[i + 2] > 20) ok++;
     if (probe.length && ok === 0) failBase();
   }
   let baseFails = 0;
@@ -280,7 +282,7 @@ export function createMapPage(sys) {
       g.drawImage(src, sx, sy, base.width / PXM * view.s * dpr, base.height / PXM * view.s * dpr);
       if (!drawChecked) { // the on-screen copy can fail too (huge source): readback one land texel under the player
         drawChecked = true; const [px, py] = toS(ctx.player.position.x, ctx.player.position.z);
-        if (px > 0 && py > 0 && px < W && py < H) { const d = g.getImageData(px | 0, py | 0, 1, 1).data; const bgc = [10, 32, 72]; if (Math.abs(d[0] - bgc[0]) + Math.abs(d[1] - bgc[1]) + Math.abs(d[2] - bgc[2]) < 4) { baseMips = null; if (baseFails < 4) failBase(); } }
+        if (px > 0 && py > 0 && px < W && py < H) { const d = texels(cv, [[px, py]]); const bgc = [10, 32, 72]; if (Math.abs(d[0] - bgc[0]) + Math.abs(d[1] - bgc[1]) + Math.abs(d[2] - bgc[2]) < 4) { baseMips = null; if (baseFails < 4) failBase(); } }
       }
     }
     // districts: locked ones are scrambled (animated static + red scanlines), the hovered one is outlined

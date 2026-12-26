@@ -24,6 +24,29 @@ body.touch-ui #hud .mm { transform-origin: 100% 0; }
 @media (max-height: 480px) { body.touch-ui #sys-root .sys-toasts { top: calc(11vh + 92px); } } /* below the objective card */
 body.touch-ui #sys-root .sys-crime { right: auto; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 10px); width: min(300px, 44vw); }
 body.touch-ui #sys-root .sys-prompt .ring b { font-size: 0; }
+/* a phone held sideways has one line for each: the mission clock, under it the crime card, under that the banner; the XP bar goes to
+   the bottom corner (the objective card on the left already names the mission and its goal) */
+@media (max-height: 520px) {
+  body.touch-ui #sys-root .sys-mis { top: calc(env(safe-area-inset-top, 0px) + 6px); min-width: 0; padding: 4px 18px 5px; }
+  body.touch-ui #sys-root .sys-mis .hd, body.touch-ui #sys-root .sys-mis .ob { display: none; }
+  body.touch-ui #sys-root .sys-mis .row { margin-top: 0; }
+  body.touch-ui #sys-root .sys-crime { padding: 6px 14px 7px; }
+  body.touch-ui #sys-root .sys-crime b { font-size: 18px; }
+  body.touch-ui #sys-root:has(.sys-mis.on) .sys-crime { top: calc(env(safe-area-inset-top, 0px) + 42px); }
+  body.touch-ui #sys-root .sys-banner { top: max(36vh, 132px); padding: 6px 0 8px; }
+  body.touch-ui #sys-root .sys-banner .cap { font-size: 13px; padding: 4px 14px; }
+  body.touch-ui #sys-root .sys-banner .big { font-size: 34px; margin-top: 4px; }
+  body.touch-ui #sys-root .sys-banner .sub { font-size: 15px; margin-top: 2px; letter-spacing: .04em; max-width: 60vw; text-align: center; }
+  body.touch-ui #sys-root .sys-xp { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); zoom: .75; }
+  body.touch-ui #sys-root .sys-mres { top: 8px; }
+  body.touch-ui #sys-root .sys-mres .box { width: 380px; padding: 10px 22px; }
+  body.touch-ui #sys-root .sys-mres h3 { font-size: 24px; margin: 2px 0 4px; }
+  body.touch-ui #sys-root .sys-mres .rk { font-size: 44px; top: 8px; }
+  body.touch-ui #sys-root .sys-mres .ln { padding: 2px 0; font-size: 14px; }
+  body.touch-ui #sys-root .sys-mres .ln.tot { padding-top: 4px; }
+  body.touch-ui #sys-root .sys-mres .ln.tot b { font-size: 24px; }
+  body.touch-ui #sys-root .sys-mres .keys { margin-top: 6px; }
+}
 
 #touch-ui { --b: clamp(54px, 10.5vmin, 76px); --bb: calc(var(--b) * 1.4); --g: 12px;
   --mr: calc(env(safe-area-inset-right, 0px) + 22px); --mb: calc(env(safe-area-inset-bottom, 0px) + 20px);
