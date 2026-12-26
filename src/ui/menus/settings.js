@@ -23,7 +23,7 @@ export function createSettingsPage(sys) {
   const cur = key => (key === 'lang' ? lang() : key === 'lite' ? (S().lite || 'auto') : S()[key]);
   // option labels: set.opt.<name> ('On', 'Off', 'Low' ...); the language names are always written in their own language
   const O = (v, n) => [v, n.startsWith('=') ? n.slice(1) : t('set.opt.' + n)];
-  const seg = (key, opts, label, sub) => `<div class="sys-opt"><label>${t(label)}<small>${t(sub, { q: curQ })}</small></label><div class="sys-seg" data-k="${key}">${opts.map(([v, n]) => `<button data-v="${v}" class="${String(cur(key)) === String(v) ? 'on' : ''}">${n}</button>`).join('')}</div></div>`;
+  const seg = (key, opts, label, sub) => `<div class="sys-opt"><label>${t(label)}<small>${t(sub, { q: t('set.opt.' + (curQ === 'med' ? 'medium' : curQ)) })}</small></label><div class="sys-seg" data-k="${key}">${opts.map(([v, n]) => `<button data-v="${v}" class="${String(cur(key)) === String(v) ? 'on' : ''}">${n}</button>`).join('')}</div></div>`;
   const range = (key, min, max, step, label, sub, fmt = v => Math.round(v * 100) + '%') => `<div class="sys-opt"><label>${t(label)}<small>${t(sub)}</small></label><input type="range" class="sys-range" data-k="${key}" min="${min}" max="${max}" step="${step}" value="${S()[key]}"><span class="val" data-v="${key}" dir="ltr">${fmt(+S()[key])}</span></div>`;
   const FMT = { mouseSensitivity: v => v.toFixed(2) + '×', renderScale: v => Math.round(v * 100) + '%', fovOffset: v => Math.round(58 + v) + '°', hudScale: v => Math.round(v * 100) + '%', subtitleSize: v => Math.round(v * 100) + '%' };
   let onOff, offOn; // built per render: the labels follow the language
