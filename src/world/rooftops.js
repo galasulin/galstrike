@@ -2299,7 +2299,7 @@ export async function buildRooftops({ scene, gen, facadeMat, T, renderer, extraR
   if (typeof window !== 'undefined') window.__roofAt = (x, z) => gen.buildings.filter(b => b.masses?.some(m => x >= m.x0 && x <= m.x1 && z >= m.z0 && z <= m.z1))
     .map(b => ({ type: b.A.type, H: b.H, lot: [b.lot.x0, b.lot.z0, b.lot.x1, b.lot.z1].map(Math.round), sides: b.lot.sides,
       masses: b.masses.map(m => [m.x0, m.z0, m.x1, m.z1, m.y0, m.y1, m.parapet, m.crown ? 'C' : '', m.p?.layer].map(v => typeof v === 'number' ? +v.toFixed(1) : v)) }));
-  const FULL = phoneNum('plod', 180, 650); // as in city.js
+  const FULL = phoneNum('plod', 180, 650), RSH = phoneNum('prsh', 60, 230); // as in city.js; how near a roof's own objects cast shadows (a phone's shadows end at 60 m)
   let fr = null, pm = null, sp = null; // (perf r2) roof tile pre-upload
   return {
     stats,
@@ -2314,7 +2314,7 @@ export async function buildRooftops({ scene, gen, facadeMat, T, renderer, extraR
       for (const tm of meshes) {
         const d = Math.hypot(Math.max(0, Math.abs(p.x - tm.cx) - 128), Math.max(0, Math.abs(p.z - tm.cz) - 128));
         const near = tm.near ? d < FULL + 40 : d < FULL; tm.near = near;
-        rbB.setVisible(tm.i, near); rbB.setShadow(tm.i, d < 230); // (perf) batched tiles
+        rbB.setVisible(tm.i, near); rbB.setShadow(tm.i, d < RSH); // (perf) batched tiles
         if (!warmed && !near && !tm.warm && d < FULL + 200) { sp.center.set(tm.cx, 60, tm.cz); sp.radius = 200; if (fr.intersectsSphere(sp)) { if (rbB.warm(tm.i)) warmed = true; else tm.warm = true; } }
         if (tm.ao) aoB.setVisible(tm.i, d < FULL * 0.8);
         if (tm.sk) skB.setVisible(tm.i, d < FULL + 40);

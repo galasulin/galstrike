@@ -37,7 +37,7 @@ import { applyDistanceFade } from './pool.js';
 import { batchTiles } from './tilebatch.js'; // (perf)
 import { phoneNum, phoneFar } from '../render/quality.js';
 // metres: full facades / small facade details / the bare far masses (phones: shorter, the haze closes at phoneFar)
-const FULL = phoneNum('plod', 180, 650), DET = phoneNum('pdet', 160, 450), SEE = phoneFar() || Infinity;
+const FULL = phoneNum('plod', 180, 650), DET = phoneNum('pdet', 160, 450), SEE = phoneFar() || Infinity, DSH = phoneNum('pdsh', 0, 160); // DSH: details cast shadows up to there
 
 export async function buildCity({ scene, renderer }) {
   const t0 = performance.now();
@@ -269,7 +269,7 @@ export async function buildCity({ scene, renderer }) {
         _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
         for (const tm of tileMeshes) { // citylife: nearest-point tile distance; details dissolve by 450 m, cast shadows near only
           const d = Math.hypot(Math.max(0, Math.abs(camera.position.x - tm.cx) - 128), Math.max(0, Math.abs(camera.position.z - tm.cz) - 128));
-          if (tm.mesh) { detB.setVisible(tm.i, d < DET); detB.setShadow(tm.i, d < 160); } // (perf) batched tiles
+          if (tm.mesh) { detB.setVisible(tm.i, d < DET); detB.setShadow(tm.i, d < DSH); } // (perf) batched tiles
           // citygeo: full facade tile near, bare-mass LOD far (hysteresis 40 m)
           if (tm.lod) { const near = tm.near ? d < FULL + 40 : d < FULL; tm.near = near; if (tm.fac) facB.setVisible(tm.i, near); lodB.setVisible(tm.i, !near && d < SEE); }
           // (perf r2) pre-upload the tile about to appear (one vertex buffer per frame, tiles inside the view frustum
