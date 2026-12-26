@@ -53,7 +53,8 @@ export class Enemy {
   }
   get pos() { return this.root.position; }
   get alive() { return !this.out && !this.stuck; }
-  get targetable() { return this.alive && this.state !== 'down' && this.state !== 'getup'; }
+  get beaten() { return this.hp <= 0 && ['air', 'knock', 'down'].includes(this.state); } // on his way to the ground for good
+  get targetable() { return this.alive && !this.beaten && this.state !== 'down' && this.state !== 'getup'; }
   chest(out = new THREE.Vector3()) { return out.copy(this.pos).setY(this.pos.y + 1.25 * this.T.scale + (this.state === 'down' || this.state === 'out' ? -0.95 : 0)); }
   headPos(out = new THREE.Vector3()) { const b = this.bones.head; if (b) return b.getWorldPosition(out); return this.chest(out).setY(out.y + 0.4); }
   set(state) { this.state = state; this.st = 0; if (['hold', 'approach', 'attack', 'aim', 'fire'].includes(state)) this.turnRate = 0; }
@@ -65,7 +66,7 @@ export class Enemy {
   // ------------------------------------------------------------------ damage intake
   // h: {dmg, dir (horizontal unit, attacker -> me), kind:'light'|'ender'|'launch'|'air'|'slam'|'strike'|'throw'|'finisher', stunBrute}
   hit(h) {
-    if (!this.alive) return null;
+    if (!this.alive || this.beaten) return null; // (each blow on a beaten man used to throw him up again: he never went out while the punches kept coming)
     const c = this.c;
     this.lastHitT = c.time;
     const armored = this.type === 'brute' && this.stun <= 0 && !['throw', 'finisher', 'slam'].includes(h.kind) && this.state !== 'webbed';

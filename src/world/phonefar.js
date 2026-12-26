@@ -17,7 +17,12 @@ const MERGED = /^(farCity|farCityRoofs|farCityMass|farBulkheads|sidewalks|markin
 const INSTANCED = { neonTubes: ['iO', 0, 2, 260], 'park-canopy-shade': ['aTree', 0, 1, 500] }; // attribute with the place, where its x and z are, how far it is drawn (m)
 
 const SMALL = { 'park-path-furniture': 220, 'park-wall-benches': 220, 'park-reeds': 220, 'park-lamps': 260, 'park-path-globes': 400, 'park-setpieces': 450, tsFrames: 280 }; // merged: how far they are drawn (m)
-const NEAR = { backpacks: 150, 'roof-trees': 400, tsBollards: 180, tsPlanters: 220, tsHedges: 220, tsTrash: 180, tsCafe: 150, tsGreens: 220, tsRoadDust: 150, 'park-blankets': 250, parkReeds: 280 }; // instanced, whole meshes: a backpack mesh is a 400 m cell
+const NEAR = { backpacks: 150, 'roof-trees': 400, tsBollards: 110, tsPlanters: 150, tsHedges: 150, tsTrash: 110, tsCafe: 110, tsGreens: 150, tsRoadDust: 150, 'park-blankets': 250, parkReeds: 280 }; // instanced, whole meshes: a backpack mesh is a 400 m cell
+
+// what is smaller than a pixel on a phone long before the haze: paint and dirt on the ground, facade trim, stains on roofs (m)
+const PAINT = { streetGrime: 300, markings: 550 };
+const FINE = [[/^detail /, 500], [/^roofAO /, 400], [/^roofStreaks /, 300]];
+const rangeOf = (name, far) => Math.min(far, NEAR[name] ?? FINE.find(([re]) => re.test(name))?.[1] ?? far);
 
 // static merged meshes: hidden while their nearest triangle is farther than this (m); 0 = as far as the city is drawn
 const REACH = [
@@ -69,6 +74,12 @@ function merged(mesh, far) {
   };
   mesh.onBeforeShadow = (r, o, cam) => { eye.setFromMatrixPosition(cam.matrixWorld); g.setDrawRange(...stripRange(strips, b => dist(b, eye) < SHADOW)); };
   mesh.onAfterRender = mesh.onAfterShadow = () => g.setDrawRange(0, full);
+  const mask = mesh.layers.mask, F = new THREE.Frustum(), W = new THREE.Matrix4(), at = new THREE.Vector3(); // nothing of it on the screen or in the shadows: no (empty) draw call. Layers, because reach() and the tiles own visible
+  return (cam) => {
+    W.copy(cam.projectionMatrix); W.elements[0] *= 0.7; W.elements[5] *= 0.7; // a wider view: the camera may still turn before this frame is drawn
+    at.setFromMatrixPosition(cam.matrixWorld); F.setFromProjectionMatrix(_m.multiplyMatrices(W, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
+    mesh.layers.mask = strips.some(({ box: b }) => { const d = dist(b, at); return d < far && F.intersectsBox(b) || mesh.castShadow && d < SHADOW; }) ? mask : 0;
+  };
 }
 
 function instanced(mesh, [name, ix, iz, range]) {
@@ -141,7 +152,7 @@ export function farTiles(root, far, margin = 60) {
     if (!o.isMesh || !TILE.test(o.name) || o.children.length || !o.frustumCulled) return;
     if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); s.copy(o.boundingSphere); }
     else { if (!o.geometry.boundingSphere) return; s.copy(o.geometry.boundingSphere); }
-    s.applyMatrix4(o.matrixWorld); T.push({ o, parent: o.parent, x: s.center.x, z: s.center.z, r: s.radius + (NEAR[o.name] ?? far) + margin, on: true });
+    s.applyMatrix4(o.matrixWorld); T.push({ o, parent: o.parent, x: s.center.x, z: s.center.z, r: s.radius + rangeOf(o.name, far) + margin, on: true });
   });
   const last = new THREE.Vector3(1e9, 0, 0), eye = new THREE.Vector3();
   return (cam) => {
@@ -161,13 +172,14 @@ export function limitToPhone(root, far) {
   root.traverse(o => {
     if (o.name === 'hinterland') o.visible = false;
     else if (INSTANCED[o.name] && o.geometry?.isInstancedBufferGeometry) jobs.push(() => each.push(instanced(o, INSTANCED[o.name])));
-    else if (MERGED.test(o.name) && o.isMesh && !o.isInstancedMesh && o.geometry.index && !Array.isArray(o.material)) jobs.push(() => merged(o, far));
-    else if (SMALL[o.name] && o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material)) jobs.push(() => { const g = o.geometry; if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)); merged(o, SMALL[o.name]); });
+    else if (MERGED.test(o.name) && o.isMesh && !o.isInstancedMesh && o.geometry.index && !Array.isArray(o.material)) jobs.push(() => each.push(merged(o, Math.min(far, PAINT[o.name] ?? far))));
+    else if (/^coast-[mf]/.test(o.name) && o.isMesh && o.geometry.index && !Array.isArray(o.material)) jobs.push(() => { each.push(merged(o, 650)); near.push(reach(o, 650)); }); // piers and railings
+    else if (SMALL[o.name] && o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material)) jobs.push(() => { const g = o.geometry; if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)); each.push(merged(o, SMALL[o.name])); });
     else if (/^boat(s-|Wakes$)/.test(o.name) && o.isInstancedMesh) each.push(moving(o, /ferry|barge|tour/.test(o.name) ? far : 500));
+    if (o.isMesh && ROOF_ONLY.test(o.name)) roof.push(o); // (also the tiles that are off right now)
     if (o.isMesh && !o.isInstancedMesh && o.visible && !o.geometry.isInstancedBufferGeometry) {
       const r = SMALL[o.name] ?? REACH.find(([re]) => re.test(o.name))?.[1];
       if (r !== undefined) jobs.push(() => { near.push(reach(o, r || far)); });
-      if (ROOF_ONLY.test(o.name)) roof.push(o);
     }
   });
   for (const j of jobs) j();

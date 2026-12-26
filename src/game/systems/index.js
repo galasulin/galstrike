@@ -302,9 +302,9 @@ export function initSystems(ctx) {
   const savePos = () => {
     // only remember stable spots (standing / perched), never mid-air, mid-swing or inside a wall run
     const a = ctx.player.anim, m = a?.mode || ctx.player.mode;
-    if (!(m === 'ground' || m === 'perch') || (a && a.grounded === false && m !== 'perch')) return;
-    const p = ctx.player.position; save.state.player = [+p.x.toFixed(1), +(p.y + 0.5).toFixed(1), +p.z.toFixed(1), +(ctx.player.heading ?? 0).toFixed(2)]; save.markDirty(2000); };
-  addEventListener('beforeunload', () => { if (flow.isPlaying) savePos(); save.flush(); });
+    if (!(m === 'ground' || m === 'perch') || (a && a.grounded === false && m !== 'perch')) return false;
+    const p = ctx.player.position; save.state.player = [+p.x.toFixed(1), +(p.y + 0.5).toFixed(1), +p.z.toFixed(1), +(ctx.player.heading ?? 0).toFixed(2)]; save.markDirty(2000); return true; };
+  for (const ev of ['beforeunload', 'pagehide']) addEventListener(ev, () => { if (flow.isPlaying) savePos(); save.flush(); }); // phones often send only pagehide
   sys.saveNow = () => { if (flow.mode === 'play' || flow.mode === 'menu') savePos(); save.flush(); };
   let resumeRun = takeResume(); // (GalStrike perf) the page reloaded because the GPU was lost during a mission
 
@@ -374,7 +374,7 @@ export function initSystems(ctx) {
       if (sys.crimes.active) mmList.push({ kind: sys.crimes.active.icon, pos: sys.crimes.active.pos, clamp: true, mscale: 1.1 });
       sys.missions.minimap(mmList);
       sys.travel.minimap(mmList);
-      saveT += dt; if (saveT > 5) { saveT = 0; savePos(); }
+      saveT += dt; if (saveT > 5 && savePos()) saveT = 0; // in the air: tries again every frame until he stands
     },
   };
   ctx.systems = ctx.systems || [];

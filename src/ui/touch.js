@@ -24,6 +24,11 @@ body.touch-ui #hud .mm { transform-origin: 100% 0; }
 @media (max-height: 480px) { body.touch-ui #sys-root .sys-toasts { top: calc(11vh + 92px); } } /* below the objective card */
 body.touch-ui #sys-root .sys-crime { right: auto; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 10px); width: min(300px, 44vw); }
 body.touch-ui #sys-root .sys-prompt .ring b { font-size: 0; }
+/* the mission card and the crime card share the top: during a crime the mission card is only its clock and score */
+body.touch-ui #sys-root:has(.sys-crime.on) .sys-mis { top: calc(env(safe-area-inset-top, 0px) + 6px); padding: 4px 18px 5px; }
+body.touch-ui #sys-root:has(.sys-crime.on) .sys-mis :is(.hd, .ob) { display: none; }
+body.touch-ui #sys-root:has(.sys-crime.on) .sys-mis .row { margin-top: 0; }
+body.touch-ui #sys-root:has(.sys-mis.on) .sys-crime { top: calc(env(safe-area-inset-top, 0px) + 42px); }
 /* a phone held sideways has one line for each: the mission clock, under it the crime card, under that the banner; the XP bar goes to
    the bottom corner (the objective card on the left already names the mission and its goal) */
 @media (max-height: 520px) {
@@ -91,6 +96,7 @@ body.touch-ui #sys-root .sys-prompt .ring b { font-size: 0; }
 @media (max-height: 384px) {
   #touch-ui .s5 { right: calc(var(--mr) + var(--bb) + var(--b) * 2 + var(--g) * 3); bottom: var(--mb); }
   #touch-ui .s6 { right: calc(var(--mr) + var(--bb) + var(--b) * 2 + var(--g) * 3); bottom: calc(var(--mb) + var(--b) + var(--g)); }
+  body.touch-ui #sys-root .sys-sub { left: calc((100vw - 300px - env(safe-area-inset-right, 0px)) / 2); max-width: calc(100vw - 330px - env(safe-area-inset-right, 0px)); box-sizing: border-box; width: max-content; } /* left of the four columns of buttons */
 }
 @media (max-height: 330px) {
   #touch-ui { --b: 46px; --g: 9px; --mb: calc(env(safe-area-inset-bottom, 0px) + 12px); }
