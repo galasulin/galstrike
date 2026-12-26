@@ -450,8 +450,10 @@ input[type=range].sys-range::-moz-range-thumb { width: 12px; height: 18px; backg
   .sys-menu .foot { height: 44px; font-size: 12px; }
   .sys-suits .col { top: 8px; bottom: 6px; width: 40vw; }
   .sys-suits .col > .sys-h3 { display: none; }
-  .sys-suit { aspect-ratio: 1.35; }
-  .sys-suit .nm { font-size: 11px; padding: 6px 7px; letter-spacing: .08em; }
+  .sys-suit { aspect-ratio: 1; }
+  .sys-suit svg { inset: 4% 24% auto; width: 52%; height: 50%; } /* the drawing above, the name below it */
+  .sys-suits .grid .sys-suit .nm { font-size: 10.5px; padding: 3px 5px 4px; letter-spacing: .04em; text-align: center; }
+  .sys-suits .grid .sys-suit .eq { top: 2px; padding: 2px 4px; letter-spacing: .04em; }
   .sys-suits .info { padding: 10px 14px; }
   .sys-suits .info .sw, .sys-suits .info .st { display: none; }
   .sys-suits .info > div:last-child { margin-top: 8px !important; }
