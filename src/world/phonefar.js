@@ -30,7 +30,8 @@ const REACH = [
   [/^(park-(lamp-globes|blankets|hexpavers|water-shallows|ballfield-\w+|met-\w+|skylights)|parkReeds)$/, 280], [/^(park-drives|parkPaths)$/, 650],
   [/^(farLand-|palisadesCliff|coastLawn|bridge(Stone|Steel|Cables|Deck|Truss)|farBulkheads|farCity|wetBands|highwayRoad|plazaPaving|billboard-ads|seawall|bladeFaces|park$|parkWater)/, 0],
 ];
-const ROOF_ONLY = /^(roofAO|roofStreaks) /; // stains lying on the roofs: nobody on the street can see them
+const ROOF_ONLY = /^(roofAO|roofStreaks) |^(vents|hvac|dish)-(mid|far)$|^roofplants-/; // stains, small boxes and plants on the roofs: not seen from the street
+const NO_SHADOW = /^(backpacks|pigeons|bags|trash|boats-)/; // shadows of a few pixels
 const CELL = 64;
 
 const _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _p = new THREE.Vector3();
@@ -176,6 +177,7 @@ export function limitToPhone(root, far) {
     else if (/^coast-[mf]/.test(o.name) && o.isMesh && o.geometry.index && !Array.isArray(o.material)) jobs.push(() => { each.push(merged(o, 650)); near.push(reach(o, 650)); }); // piers and railings
     else if (SMALL[o.name] && o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material)) jobs.push(() => { const g = o.geometry; if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)); each.push(merged(o, SMALL[o.name])); });
     else if (/^boat(s-|Wakes$)/.test(o.name) && o.isInstancedMesh) each.push(moving(o, /ferry|barge|tour/.test(o.name) ? far : 500));
+    if (o.isMesh && NO_SHADOW.test(o.name)) o.castShadow = false;
     if (o.isMesh && ROOF_ONLY.test(o.name)) roof.push(o); // (also the tiles that are off right now)
     if (o.isMesh && !o.isInstancedMesh && o.visible && !o.geometry.isInstancedBufferGeometry) {
       const r = SMALL[o.name] ?? REACH.find(([re]) => re.test(o.name))?.[1];
