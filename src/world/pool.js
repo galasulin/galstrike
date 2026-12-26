@@ -49,7 +49,7 @@ export function applyLodFade(mat) {
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler();
 
-const GRIDS = new WeakMap(), PK = phoneNum('ppool', 0.4, 1), PF = phoneNum('ppoolfar', 600, 0);
+const GRIDS = new WeakMap(), PK = phoneNum('ppool', 0.3, 1), PF = phoneNum('ppoolfar', 500, 0);
 
 export class Pool {
   static sortF2B = !new URLSearchParams(location.search).has('nof2b'); static sortMax = 20000; // (perf r3) A/B: ?nof2b

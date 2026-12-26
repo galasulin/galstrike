@@ -14,8 +14,8 @@ const STRIP = 128, SHADOW = 90;
 const MERGED = /^(farCity|farCityRoofs|farCityMass|farBulkheads|sidewalks|markings|streetGrime|seawall\+parkwall|bridgeStone|bridgeSteel|bridgeCables)$/;
 const INSTANCED = { neonTubes: ['iO', 0, 2, 260], 'park-canopy-shade': ['aTree', 0, 1, 500] }; // attribute with the place, where its x and z are, how far it is drawn (m)
 
-const SMALL = { 'park-path-furniture': 220, 'park-wall-benches': 220, 'park-reeds': 220, 'park-lamps': 260, 'park-path-globes': 400, 'park-setpieces': 450, tsFrames: 400 }; // merged: how far they are drawn (m)
-const PACKS = 250; // backpacks, one instanced mesh per 400 m cell
+const SMALL = { 'park-path-furniture': 220, 'park-wall-benches': 220, 'park-reeds': 220, 'park-lamps': 260, 'park-path-globes': 400, 'park-setpieces': 450, tsFrames: 280 }; // merged: how far they are drawn (m)
+const NEAR = { backpacks: 150, tsBollards: 180, tsPlanters: 220, tsHedges: 220, tsTrash: 180 }; // instanced, whole meshes: a backpack mesh is a 400 m cell
 
 const _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _p = new THREE.Vector3();
 
@@ -83,7 +83,7 @@ function instanced(mesh, [name, ix, iz, range]) {
   };
 }
 
-const TILE = /^(roofs|roofAO|roofStreaks|detail|facade|facadeLod) (\d+|super)$|^(signage$|coast-[mf]|farCanopy|backpacks$)/;
+const TILE = /^(roofs|roofAO|roofStreaks|detail|facade|facadeLod) (\d+|super)$|^(signage$|coast-[mf]|farCanopy|(backpacks|tsBollards|tsPlanters|tsHedges|tsTrash)$)/;
 export function farTiles(root, far, margin = 60) {
   const T = [], s = new THREE.Sphere();
   root.updateMatrixWorld();
@@ -91,7 +91,7 @@ export function farTiles(root, far, margin = 60) {
     if (!o.isMesh || !TILE.test(o.name) || o.children.length || !o.frustumCulled) return;
     if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); s.copy(o.boundingSphere); }
     else { if (!o.geometry.boundingSphere) return; s.copy(o.geometry.boundingSphere); }
-    s.applyMatrix4(o.matrixWorld); T.push({ o, parent: o.parent, x: s.center.x, z: s.center.z, r: s.radius + (o.name === 'backpacks' ? PACKS : far) + margin, on: true });
+    s.applyMatrix4(o.matrixWorld); T.push({ o, parent: o.parent, x: s.center.x, z: s.center.z, r: s.radius + (NEAR[o.name] ?? far) + margin, on: true });
   });
   const last = new THREE.Vector3(1e9, 0, 0), eye = new THREE.Vector3();
   return (cam) => {
@@ -112,7 +112,7 @@ export function limitToPhone(root, far) {
     if (o.name === 'hinterland') o.visible = false;
     else if (INSTANCED[o.name] && o.geometry?.isInstancedBufferGeometry) jobs.push(() => each.push(instanced(o, INSTANCED[o.name])));
     else if (MERGED.test(o.name) && o.isMesh && !o.isInstancedMesh && o.geometry.index && !Array.isArray(o.material)) jobs.push(() => merged(o, far));
-    else if (SMALL[o.name] && o.isMesh && !o.isInstancedMesh && o.geometry.index && !Array.isArray(o.material)) jobs.push(() => merged(o, SMALL[o.name]));
+    else if (SMALL[o.name] && o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material)) jobs.push(() => { const g = o.geometry; if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)); merged(o, SMALL[o.name]); });
   });
   for (const j of jobs) j();
   let tiles = null; // from the first frame on: until then the loading screen still uploads and compiles everything
