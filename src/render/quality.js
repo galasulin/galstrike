@@ -70,10 +70,14 @@ const savedSettings = () => { try { return JSON.parse(localStorage.getItem('gals
 //   deviceMemory (Firefox, Safari) the GPU name alone decides; Safari only says "Apple GPU", so it gets 1. Medium
 //   or High picked by hand (or with ?q=) keeps a computer with more than 4 GB out of Lite mode
 const touchOnly = () => { try { const mm = q => typeof matchMedia === 'function' && matchMedia(q).matches; return mm('(pointer: coarse)') && !mm('(any-pointer: fine)'); } catch (e) { return false; } };
+// every phone, strong ones too, held either way: by the browser's name (Android tablets leave out 'Mobile'), or a touch screen
+// with a short side under 600 (a phone asking for desktop sites). Not by touchOnly: a phone with a pen reports a fine pointer
+const phoneDevice = () => { try { const ua = String(navigator.userAgent); return /iPhone|iPod|Android.*Mobile/.test(ua) || (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 600 && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
 // a dedicated or otherwise strong GPU. Not: integrated ones (Intel UHD / Iris, Radeon Graphics, Vega 8), plain Apple M, small
 // laptop / office cards (GeForce MX, GT)
 export const strongGpu = (name) => /nvidia|geforce|quadro|radeon(\(tm\))? (rx|pro)\b|apple m\d+ (pro|max|ultra)|arc\(tm\) [ab]\d{3}/i.test(name) && !/geforce (mx|gt )|vega ([2-9]|1[01]) graphics/i.test(name);
-export function liteAuto({ touch = touchOnly(), mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency, side = Math.min(screen.width, screen.height), gpu = () => probeGpu(), manual = false } = {}) {
+export function liteAuto({ phone = phoneDevice(), touch = touchOnly(), mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency, side = Math.min(screen.width, screen.height), gpu = () => probeGpu(), manual = false } = {}) {
+  if (phone) return 2;
   if (!touch) return mem <= 4 ? 1 : manual || (!(mem < 8) && strongGpu(gpu())) ? 0 : 1; // deviceMemory: undefined outside Chromium
   if (side < 600 || mem <= 4 || cores <= 4) return 2;
   return /mali-(4|t|g[35]|g7[126])|adreno \(tm\) [3-6]\d\d|powervr/i.test(gpu()) ? 2 : 1;
@@ -97,11 +101,11 @@ export function stepDown(from = tierNow()) { // returns the new tier, or null at
 }
 export function clearStepDown() { try { localStorage.removeItem(CAP); } catch (e) { /* blocked */ } }
 // A tab closed for lack of memory gets no event. A mark (the tier) is set while the game is in front and removed when it is
-// left or hidden, so a mark that is still there on the next load means the last one was cut off. Touch-only devices only:
+// left or hidden, so a mark that is still there on the next load means the last one was cut off. Phones and touch-only devices:
 // on a computer a power cut or a killed browser would look the same
 const ALIVE = 'galstrike.alive';
 export function watchTabKill() {
-  if (!touchOnly()) return;
+  if (!touchOnly() && !phoneDevice()) return;
   const tier = tierNow(), clear = () => { try { localStorage.removeItem(ALIVE); } catch (e) { /* blocked */ } };
   const set = () => { if (!document.hidden) try { localStorage.setItem(ALIVE, JSON.stringify({ tier, at: Date.now() })); } catch (e) { /* blocked */ } };
   set();
