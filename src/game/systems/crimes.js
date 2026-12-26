@@ -497,6 +497,7 @@ export function createCrimes(sys) {
         for (const th of c.thugs || []) if (!th.down) out.push({ kind: 'crime', pos: th.root.position.clone().setY(th.root.position.y + 2.3), label: '', scale: 0.55, cls: 'crime' });
         return;
       }
+      if (c.type === 'carChase' && c.state === 'engaged' && d < 40) return; // the 'web-zip to the car' prompt stands on the car: a marker under it hid its text
       out.push({ kind: c.icon, pos: c.type === 'carChase' ? c.pos.clone().setY(3.4) : c.pos.clone().setY(c.pos.y + 3), dist: d, edge: true, cls: 'crime', scale: 1.05 });
     },
   };

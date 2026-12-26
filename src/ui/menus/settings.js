@@ -53,7 +53,7 @@ export function createSettingsPage(sys) {
       ${range('mouseSensitivity', 0.2, 3, 0.05, 'set.sens', 'set.sens.sub', FMT.mouseSensitivity)}
       ${seg('invertY', offOn, 'set.invertY', 'set.invertY.sub')}
       ${seg('smoothLook', [O('0', 'off'), O('0.05', 'low'), O('0.1', 'medium'), O('0.18', 'high')], 'set.smooth', 'set.smooth.sub')}
-      <div class="sys-h3" style="margin-top:28px">${t('set.binds')}</div>
+      <div class="sys-h3 bindsh" style="margin-top:28px">${t('set.binds')}</div>
       <div class="sys-binds"><div class="h">${t('set.binds.action')}</div><div class="h k">${t('set.binds.kbm')}</div><div class="h k">${t('set.binds.pad')}</div>
       ${[['move', 'W A S D', 'pad.ls'], ['camera', 'k.mouse', 'pad.rs'], ['swing', 'k.rmb', 'R2'], ['parkourWall', 'Shift', 'R2'], ['parkour', 'k.rmb', 'pad.r2ground'],
         ['jump', 'Space', 'Cross / A'], ['zip', 'k.eMmb', 'L2 + R2'], ['dive', 'C / Ctrl', 'Circle / B'], ['boost', 'Q', 'L1 / LB'], ['rope', 'k.tws', '—'], ['sling', 'k.ctrlMouse', '—'],

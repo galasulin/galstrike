@@ -238,6 +238,7 @@ export const en = {
   'crime.onCarText@touch': 'Hold USE to web it to the road', 'crime.holdWeb@touch': 'Hold USE — web the car', 'crime.zipOnto@touch': 'USE: web-zip onto the car',
   'crime.leftStrike@touch': '{a} of {b} left — STRIKE: Web Strike', 'cp.frameIt@touch': 'Frame it and tap USE, or capture it in Photo Mode.',
   'map.tw.text@touch': 'Reach the rooftop and hold USE to activate. Reveals this district.', 'map.lm.text@touch': 'Get it in frame and tap USE (or use Photo Mode).',
+  'set.sens.sub@touch': 'How fast the view turns when you drag', 'set.smooth.sub@touch': 'Eases the view so small finger jitters do not jerk it', 'set.reset.confirm@touch': 'Tap again to confirm',
   'title.sndnote@touch': 'Sound starts with your first tap. To mute: Settings, Audio.', 'title.pressMute@touch': 'To mute: Settings, Audio', 'title.pressUnmute@touch': 'To unmute: Settings, Audio',
 };
 
@@ -523,5 +524,6 @@ export const he = {
   'crime.onCarText@touch': 'החזק את "פעולה" כדי להדביק אותה לכביש', 'crime.holdWeb@touch': 'החזק את "פעולה" — הדבק את המכונית', 'crime.zipOnto@touch': '"פעולה": זינוק קורים אל המכונית',
   'crime.leftStrike@touch': 'נשארו {a} מתוך {b} — "מכה": מכת קורים', 'cp.frameIt@touch': 'הכנס אותו לפריים והקש על "פעולה", או צלם אותו במצב צילום.',
   'map.tw.text@touch': 'הגע לגג והחזק את "פעולה" כדי להפעיל. חושף את הרובע.', 'map.lm.text@touch': 'הכנס אותו לפריים והקש על "פעולה" (או השתמש במצב צילום).',
+  'set.sens.sub@touch': 'כמה מהר המבט מסתובב כשגוררים אצבע', 'set.smooth.sub@touch': 'מחליק את תנועת המבט, כך שרעידות קטנות של האצבע לא מקפיצות את התמונה', 'set.reset.confirm@touch': 'לחץ שוב לאישור',
   'title.sndnote@touch': 'הסאונד מתחיל בנגיעה הראשונה. להשתקה: הגדרות, שמע.', 'title.pressMute@touch': 'להשתקה: הגדרות, שמע', 'title.pressUnmute@touch': 'להפעלת הסאונד: הגדרות, שמע',
 };

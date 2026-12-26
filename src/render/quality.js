@@ -78,6 +78,7 @@ const phoneDevice = () => { try { const ua = String(navigator.userAgent); return
 // a dedicated or otherwise strong GPU. Not: integrated ones (Intel UHD / Iris, Radeon Graphics, Vega 8), plain Apple M, small
 // laptop / office cards (GeForce MX, GT)
 export const strongGpu = (name) => /nvidia|geforce|quadro|radeon(\(tm\))? (rx|pro)\b|apple m\d+ (pro|max|ultra)|arc\(tm\) [ab]\d{3}/i.test(name) && !/geforce (mx|gt )|vega ([2-9]|1[01]) graphics/i.test(name);
+export const handheld = () => touchOnly() || phoneDevice(); // a phone or a tablet, with or without a pen
 export function liteAuto({ phone = phoneDevice(), touch = touchOnly(), mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency, side = Math.min(screen.width, screen.height), gpu = () => probeGpu(), manual = false } = {}) {
   if (phone) return 2;
   if (!touch) return mem <= 4 ? 1 : manual || (!(mem < 8) && strongGpu(gpu())) ? 0 : 1; // deviceMemory: undefined outside Chromium

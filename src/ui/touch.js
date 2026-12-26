@@ -37,8 +37,9 @@ body.touch-ui #sys-root .sys-prompt .ring b { font-size: 0; }
   body.touch-ui #sys-root .sys-banner .cap { font-size: 13px; padding: 4px 14px; }
   body.touch-ui #sys-root .sys-banner .big { font-size: 34px; margin-top: 4px; }
   body.touch-ui #sys-root .sys-banner .sub { font-size: 15px; margin-top: 2px; letter-spacing: .04em; max-width: 60vw; text-align: center; }
-  body.touch-ui #sys-root .sys-xp { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); zoom: .6; }
-  body.touch-ui #sys-root:has(.sys-mres.on) .sys-banner { visibility: hidden; }
+  body.touch-ui #sys-root .sys-xp { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); scale: .75; transform-origin: 0 100%; } /* not zoom: Settings > HUD Scale writes that one */
+  body.touch-ui #sys-root:has(.sys-mres.on) :is(.sys-banner, .sys-crime, .sys-prompt) { visibility: hidden; }
+  body.touch-ui #sys-root .sys-mres .box { background: #0a1128; }
   body.touch-ui #sys-root:has(.sys-mres.on) .sys-toasts { width: calc(50vw - 215px); } /* beside the results card */
   body.touch-ui #sys-root .sys-mres { top: 8px; }
   body.touch-ui #sys-root .sys-mres .box { width: 380px; padding: 10px 22px; }
@@ -106,6 +107,7 @@ body.touch-ui #sys-root .sys-prompt .ring b { font-size: 0; }
 /* no key names on a touch screen: 'continue' / 'retry' / 'dismiss' are buttons */
 body.touch-ui .sys-menu .tabs .qe, body.touch-ui .sys-menu .foot .hints, body.touch-ui .sys-map .zoomhint, body.touch-ui .sys-photo .hints { display: none; }
 body.touch-ui .sys-mres .keys .sys-key { display: none; }
+body.touch-ui .sys-settings :is(.sys-binds, .bindsh) { display: none; } /* the key table */
 body.touch-ui .sys-mres.on .keys > span { pointer-events: auto; min-height: 44px; padding: 0 18px; display: inline-flex; align-items: center; border: 1px solid var(--sys-line); background: rgba(255,255,255,.08); color: #fff; }
 body.touch-ui .sys-map .reveal-hint .sys-key { display: none; } body.touch-ui .sys-map .reveal-hint.on { pointer-events: auto; }
 #touch-back.down { background: rgba(227,38,47,.78); }
@@ -159,6 +161,7 @@ const I = {
   map: '<path d="M4 6 L9 4 L15 6 L20 4 V18 L15 20 L9 18 L4 20 Z M9 4 V18 M15 6 V20"/>',
 };
 import { t as tr, onLangChange, setTouchText } from './i18n.js';
+import { handheld } from '../render/quality.js';
 const svg = k => `<svg viewBox="0 0 24 24">${I[k]}</svg>`;
 
 export function createTouch(sys) {
@@ -176,7 +179,7 @@ export function createTouch(sys) {
     api.active = true; built = build();
     api.update = built.update;
   };
-  if (q.has('touch')) enable();
+  if (q.has('touch') || handheld()) enable(); // a phone or tablet never shows a key; a computer with a touch screen switches at its first touch
   else {
     const first = e => {
       if (e.type === 'pointerdown' && e.pointerType !== 'touch') return;
