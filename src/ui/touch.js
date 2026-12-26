@@ -97,6 +97,7 @@ body.touch-ui #sys-root .sys-prompt .ring b { font-size: 0; }
   body.touch-ui .sys-tree .nodes { inset: calc(34px + 7vh) 32px calc(var(--n) * .5 + 10px); }
   body.touch-ui .sys-tree .sys-node label { display: none; } /* the name is in the detail panel of the tapped skill */
 }
+:where(body.touch-ui, body.touch-ui *) { touch-action: manipulation; } /* no double-tap zoom; no weight, so the rules with 'none' win */
 #touch-rotate { position: fixed; inset: 0; z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
   background: #040509; color: #f4f6fb; font: 800 22px/1.2 var(--sys-head, 'GalStrike Condensed', sans-serif); letter-spacing: .12em; text-transform: uppercase; text-align: center; padding: 24px; }
 #touch-rotate svg { width: 72px; height: 72px; fill: none; stroke: #e3262f; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; animation: touchRot 2.2s ease-in-out infinite; }
@@ -294,12 +295,7 @@ export function createTouch(sys) {
     document.addEventListener('gesturestart', noZoom, { passive: false }); // iOS Safari (ignores user-scalable=no)
     document.addEventListener('gesturechange', noZoom, { passive: false });
     document.addEventListener('touchmove', e => { if (e.touches.length > 1 || flow.mode === 'play') e.preventDefault(); }, { passive: false });
-    let lastEnd = 0;
-    document.addEventListener('touchend', e => { // double-tap zoom (older iOS), outside form controls
-      const now = performance.now();
-      if (now - lastEnd < 320 && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName || '')) e.preventDefault();
-      lastEnd = now;
-    }, { passive: false });
+    // double-tap zoom: touch-action in the CSS above. Cancelling the second touch end swallowed every quick second tap, on another button too
 
     // ------------------------------------------------ menus: finger drags -> mouse events, pinch -> wheel
     // compatibility mouse events the browser synthesizes after a tap are dropped (the bridge already sent them); click stays
