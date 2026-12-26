@@ -18,7 +18,7 @@ import { createPlayer } from './player/player.js';
 import { createInput } from './player/input.js';
 import { createHud } from './ui/hud.js';
 import { SHOTS } from './shots.js';
-import { limitToPhone } from './world/phonefar.js';
+import { limitToPhone } from './world/phonefar.js'; import { castOnce } from './render/castonce.js';
 import { releaseAfterUpload, uploadNow } from './render/freegeo.js'; // (GalStrike perf)
 import { watchContextLoss } from './render/contextloss.js';
 import { createWarmup } from './render/warmup.js'; // (perf r3)
@@ -122,7 +122,8 @@ const systemsReady = shotName ? Promise.resolve() : import('./game/systems/index
   // a failure here must not keep the loading screen up: the first crime only gets its hitch back
   .catch(e => { console.warn('[crimes] warm-up draw failed', e); ctx.sys?.crimes?.actors?.show?.(false); }); // (perf r3) + the meshes the systems / combat added (trickled by warmup.step)
 // the loading screen goes once the game systems (HUD, save position) are in and a few frames have been drawn
-systemsReady.then(async () => { boot.sub(0.8); while (framesDrawn < 4) await new Promise(r => requestAnimationFrame(r)); boot.done(); keepOffline(); });
+// (phones) the people's and the dogs' own shadow shaders too: they compiled when the first one came close, 0.2 s in one frame
+systemsReady.then(async () => { boot.sub(0.8); const undo = isPhone() ? castOnce(scene) : null, until = undo ? framesDrawn + 4 : 4; while (framesDrawn < until) await new Promise(r => requestAnimationFrame(r)); undo?.(); boot.done(); keepOffline(); });
 ctx.timeScale = 1; // global game-time scale (combat hit-stop / slow-mo); ctx.realDt = unscaled frame time
 
 if (shotName) {
