@@ -24,7 +24,7 @@ import { watchContextLoss } from './render/contextloss.js';
 import { createWarmup } from './render/warmup.js'; // (perf r3)
 import { REFL_LAYER } from './world/water.js';
 import { BIG_CASTER_LAYER } from './render/csm.js';
-import { isLite, dprCap, LITE_TEX, isPhone, phoneFar, watchTabKill } from './render/quality.js'; // (GalStrike) Lite mode (phones / tablets)
+import { isLite, dprCap, LITE_TEX, isPhone, phoneFar, phoneNum, watchTabKill } from './render/quality.js'; // (GalStrike) Lite mode (phones / tablets)
 
 const params = new URLSearchParams(location.search);
 const shotName = params.get('shot');
@@ -106,7 +106,7 @@ window.__ctx = ctx;
 // post passes) before the first frame: they link in parallel on the driver's threads during the loading frame instead
 // of one by one later, each freezing the game for 0.2-6 s the first time its material came into view
 // (render/warmup.js). ?nowarm = old behaviour (A/B)
-const warmup = (!shotName || params.has('warm')) && !params.has('nowarm') ? createWarmup(renderer, scene, camera, { mirrorLayers: [REFL_LAYER, BIG_CASTER_LAYER] }) : null;
+const warmup = (!shotName || params.has('warm')) && !params.has('nowarm') ? createWarmup(renderer, scene, camera, { mirrorLayers: phoneNum('pmirror', 0, 1) ? [REFL_LAYER, BIG_CASTER_LAYER] : null }) : null;
 // first the state the first frame would set that is part of the program keys: the sky IBL (scene.environment, from the
 // first lighting update) and the pipeline's NO_SSR material defines
 if (warmup) { lighting.update(camera); pipeline.prepareMaterials?.(); warmup.rescan(); warmup.flush(); await warmup.settle(k => boot.sub(k)); }
