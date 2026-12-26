@@ -140,7 +140,7 @@ html[dir=rtl] .sys-suits .rot { right: auto; left: 3vw; }
 html[dir=rtl] .sys-menu.see-through .veil { clip-path: inset(0 0 0 58%); }
 html[dir=rtl] .sys-suit { clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%, 0 16px); }
 html[dir=rtl] .sys-suit .eq, html[dir=rtl] .sys-suits .grid .sys-suit .eq { left: auto; right: 5px; }
-html[dir=rtl] .sys-suit .lock { right: auto; left: 20px; }
+html[dir=rtl] .sys-suits .grid .sys-suit .lock { right: auto; left: 20px; }
 html[dir=rtl] .sys-suits .info .sw i { transform: skewX(25deg); }
 
 /* skills */

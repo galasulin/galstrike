@@ -122,7 +122,10 @@ body.touch-ui .sys-map .reveal-hint .sys-key { display: none; } body.touch-ui .s
   body.touch-ui .sys-map .legend { top: 8px; max-height: calc(100% - 16px); padding-top: 12px; }
   body.touch-ui .sys-menu .page > .cats { width: 34vw; }
   body.touch-ui .sys-menu .page .main, body.touch-ui .sys-menu .page .side, body.touch-ui .sys-menu .detail { touch-action: pan-y; }
-  body.touch-ui .sys-skills .detail { min-width: 200px; }
+  body.touch-ui .sys-skills .detail { min-width: 200px; padding-bottom: 0; }
+  body.touch-ui .sys-skills .detail :is(.ic, .tr) { display: none; }
+  body.touch-ui .sys-skills .detail .sys-h2 { font-size: 24px; }
+  body.touch-ui .sys-skills .detail .acts { position: sticky; bottom: 0; padding: 6px 0 10px; background: #0a1128; } /* unlock stays in view */
   body.touch-ui .sys-tree { --n: clamp(26px, 10vh, 40px); padding: 10px 14px; }
   body.touch-ui .sys-tree .nodes { inset: calc(34px + 7vh) 32px calc(var(--n) * .5 + 10px); }
   body.touch-ui .sys-tree .sys-node label { display: none; } /* the name is in the detail panel of the tapped skill */

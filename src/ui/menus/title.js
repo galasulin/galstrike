@@ -135,7 +135,7 @@ export function createTitle(sys) {
   const labels = () => {
     el.querySelectorAll('[data-i]').forEach(n => { n.textContent = t(n.dataset.i); });
     el.querySelector('.by').innerHTML = t('title.by', { name: `<b>${t('title.author')}</b>` });
-    if (document.body.classList.contains('touch-ui')) el.querySelector('.hint').textContent = t('touch.tapSelect');
+    if (document.body.classList.contains('touch-ui') || matchMedia('(pointer: coarse)').matches) { el.querySelector('.hint').textContent = t('touch.tapSelect'); el.querySelector('.sndnote').textContent = t('title.sndnote@touch'); }
     langBtns.forEach(b => b.classList.toggle('on', b.dataset.l === lang()));
   };
   labels(); onLangChange(labels);
