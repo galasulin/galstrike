@@ -4,6 +4,8 @@
 //                      it can see to the last (shadows: the strips around the camera)
 //   instanced meshes   only the instances around the camera are in the buffer; it is refilled every 40 m
 //   hinterland         starts kilometres beyond the haze: hidden
+//   city tiles         the ones beyond the haze leave the scene graph (checked every 40 m): they were never drawn, but
+//                      every pass still walked over each of them
 // Call it before the geometry's first upload.
 import * as THREE from 'three';
 
@@ -77,6 +79,28 @@ function instanced(mesh, [name, ix, iz, range]) {
   };
 }
 
+const TILE = /^(roofs|roofAO|roofStreaks|detail|facade|facadeLod) (\d+|super)$|^(signage$|coast-[mf]|farCanopy)/;
+export function farTiles(root, far, margin = 60) {
+  const T = [], s = new THREE.Sphere();
+  root.updateMatrixWorld();
+  root.traverse(o => {
+    if (!o.isMesh || !TILE.test(o.name) || o.children.length || !o.frustumCulled) return;
+    if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); s.copy(o.boundingSphere); }
+    else { if (!o.geometry.boundingSphere) return; s.copy(o.geometry.boundingSphere); }
+    s.applyMatrix4(o.matrixWorld); T.push({ o, parent: o.parent, x: s.center.x, z: s.center.z, r: s.radius + far + margin, on: true });
+  });
+  const last = new THREE.Vector3(1e9, 0, 0), eye = new THREE.Vector3();
+  return (cam) => {
+    eye.setFromMatrixPosition(cam.matrixWorld);
+    if ((eye.x - last.x) ** 2 + (eye.z - last.z) ** 2 < 1600) return;
+    last.copy(eye);
+    for (const t of T) {
+      const on = Math.hypot(t.x - eye.x, t.z - eye.z) < t.r;
+      if (on !== t.on) { t.on = on; if (on) t.parent.add(t.o); else t.parent.remove(t.o); }
+    }
+  };
+}
+
 // returns update(camera), once per frame
 export function limitToPhone(root, far) {
   const each = [], jobs = [];
@@ -86,5 +110,6 @@ export function limitToPhone(root, far) {
     else if (MERGED.test(o.name) && o.isMesh && !o.isInstancedMesh && o.geometry.index && !Array.isArray(o.material)) jobs.push(() => merged(o, far));
   });
   for (const j of jobs) j();
-  return (camera) => { for (const f of each) f(camera); };
+  let tiles = null; // from the first frame on: until then the loading screen still uploads and compiles everything
+  return (camera) => { (tiles ??= farTiles(root, far))(camera); for (const f of each) f(camera); };
 }

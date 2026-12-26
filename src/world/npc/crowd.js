@@ -1695,6 +1695,7 @@ export async function createCrowd({ scene, blocks, parkPaths, props, roads, phas
   const SEP = 0.62, SEP_D = 55, sgrid = new Map(), snear = [];
   const skey = (ix, iz) => (ix & 0xffff) * 65536 + (iz & 0xffff);
   const sLists = [agents, statics], sUsed = []; // (perf r3) cell arrays are recycled (emptied), not re-allocated every frame
+  const SEP2 = !!phoneNum('psep', 1, 0); let sepDt = 0, sepF = false; // (phones) people step aside every other frame, twice as far
   const separate = (cp, dt) => {
     for (const c of sUsed) c.length = 0;
     sUsed.length = 0; snear.length = 0;
@@ -1762,7 +1763,7 @@ export async function createCrowd({ scene, blocks, parkPaths, props, roads, phas
       pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(pv);
       for (const p of allPools) p.begin();
       dogs?.begin(); blobs?.begin(); if (blobs) blobs.mat.uniforms.uTime.value = time;
-      separate(cp, dt); // (peds r2)
+      if (!SEP2) separate(cp, dt); else if ((sepDt += dt, sepF = !sepF)) { separate(cp, sepDt); sepDt = 0; } // (peds r2)
       const handle = (a) => {
         const dxc = a.x - cp.x, dzc = a.z - cp.z, dc2 = dxc * dxc + dzc * dzc;
         // time-sliced simulation: < 110 m every frame, 110-300 m (drawn) every 4th, beyond (not drawn) every 12th frame
