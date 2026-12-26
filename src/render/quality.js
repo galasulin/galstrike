@@ -69,7 +69,9 @@ const savedSettings = () => { try { return JSON.parse(localStorage.getItem('gals
 //   laptop reports the same deviceMemory as a 32 GB one. In browsers without
 //   deviceMemory (Firefox, Safari) the GPU name alone decides; Safari only says "Apple GPU", so it gets 1. Medium
 //   or High picked by hand (or with ?q=) keeps a computer with more than 4 GB out of Lite mode
-const touchOnly = () => { try { const mm = q => typeof matchMedia === 'function' && matchMedia(q).matches; return mm('(pointer: coarse)') && !mm('(any-pointer: fine)'); } catch (e) { return false; } };
+// a pen (or a paired mouse) does not make a tablet a computer: Android, an iPad (a Mac with a touch screen), and a tablet asking
+// for desktop sites (X11; Linux) go by the main pointer alone
+const touchOnly = () => { try { const mm = q => typeof matchMedia === 'function' && matchMedia(q).matches, ua = String(navigator.userAgent); return /Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || (mm('(pointer: coarse)') && (/X11; Linux/.test(ua) || !mm('(any-pointer: fine)'))); } catch (e) { return false; } };
 // every phone, strong ones too, held either way: by the browser's name (Android tablets leave out 'Mobile'), or a touch screen
 // with a short side under 600 (a phone asking for desktop sites). Not by touchOnly: a phone with a pen reports a fine pointer
 const phoneDevice = () => { try { const ua = String(navigator.userAgent); return /iPhone|iPod|Android.*Mobile/.test(ua) || (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 600 && matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } };
