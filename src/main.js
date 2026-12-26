@@ -18,7 +18,7 @@ import { createPlayer } from './player/player.js';
 import { createInput } from './player/input.js';
 import { createHud } from './ui/hud.js';
 import { SHOTS } from './shots.js';
-import { limitToPhone } from './world/phonefar.js'; import { castOnce } from './render/castonce.js';
+import { uploadLightData } from './render/citylights.js'; import { limitToPhone } from './world/phonefar.js'; import { castOnce } from './render/castonce.js';
 import { releaseAfterUpload, uploadNow } from './render/freegeo.js'; // (GalStrike perf)
 import { watchContextLoss } from './render/contextloss.js';
 import { createWarmup } from './render/warmup.js'; // (perf r3)
@@ -135,6 +135,7 @@ if (shotName) {
   for (let i = 0; i < (shot.frames ?? 90); i++) {
     shot.tick?.(ctx, dt, i);
     world.update(dt, camera); lighting.update(camera); hud.update(dt);
+    if (isPhone()) uploadLightData(renderer);
     pipeline.render(dt);
     await new Promise(r => requestAnimationFrame(r));
   }
@@ -168,6 +169,7 @@ if (shotName) {
     const dt = ctx.realDt * (ctx.timeScale ?? 1);
     player.update(dt); world.update(dt, camera); lighting.update(camera); hud.update(dt);
     for (const s of ctx.systems) s.update?.(dt);
+    if (isPhone()) uploadLightData(renderer);
     pipeline.render(dt);
     warmup?.step(); // (perf r3)
     if (++framesDrawn === 1) boot.sub(0.4); // the first frame (remaining uploads / links) is in

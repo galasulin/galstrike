@@ -47,6 +47,12 @@ dataTex.minFilter = dataTex.magFilter = THREE.NearestFilter; dataTex.generateMip
 const gridArr = dataArr.subarray(CL_W * CL_ROWS * 4);
 let gridPending = true; // the grid part has not reached the GPU yet: the next upload must be a full one
 dataTex.onUpdate = () => { gridPending = false; };
+// (phones) three warns about data textures wider than the 512 px picture limit of the phone tier, at every upload: this one goes up
+// before the frame, without the limit
+export function uploadLightData(renderer) {
+  const c = renderer.capabilities, m = c.maxTextureSize; if (m >= CL_W) return;
+  c.maxTextureSize = CL_W; try { renderer.initTexture(dataTex); } finally { c.maxTextureSize = m; }
+}
 function uploadAll() { dataTex.clearUpdateRanges(); gridPending = true; dataTex.needsUpdate = true; }
 function uploadRecords(n) { // records only (incremental frames: the grid is unchanged)
   dataTex.clearUpdateRanges();
