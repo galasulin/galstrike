@@ -37,7 +37,9 @@ body.touch-ui #sys-root .sys-prompt .ring b { font-size: 0; }
   body.touch-ui #sys-root .sys-banner .cap { font-size: 13px; padding: 4px 14px; }
   body.touch-ui #sys-root .sys-banner .big { font-size: 34px; margin-top: 4px; }
   body.touch-ui #sys-root .sys-banner .sub { font-size: 15px; margin-top: 2px; letter-spacing: .04em; max-width: 60vw; text-align: center; }
-  body.touch-ui #sys-root .sys-xp { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); zoom: .75; }
+  body.touch-ui #sys-root .sys-xp { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); zoom: .6; }
+  body.touch-ui #sys-root:has(.sys-mres.on) .sys-banner { visibility: hidden; }
+  body.touch-ui #sys-root:has(.sys-mres.on) .sys-toasts { width: calc(50vw - 215px); } /* beside the results card */
   body.touch-ui #sys-root .sys-mres { top: 8px; }
   body.touch-ui #sys-root .sys-mres .box { width: 380px; padding: 10px 22px; }
   body.touch-ui #sys-root .sys-mres h3 { font-size: 24px; margin: 2px 0 4px; }
