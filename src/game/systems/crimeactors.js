@@ -19,6 +19,16 @@ const LOOPS = new Set(['idle', 'idleLook', 'walk', 'jog', 'run', 'sprint', 'figh
 const ROOT_MOTION = new Set(['thugStumbleBack', 'thugStumbleLeft', 'thugStumbleRight', 'thugKnockdown', 'thugGetUp']);
 const SPEED = { walk: 1.25, jog: 3.2, run: 5.8, sprint: 9.0 };
 
+// phones: a figure is 56k triangles, drawn again for its shadow, and up to six stand in one fight. It gets about a third of
+// them, chosen once at load: the points, their skinning and the texture coordinates stay, so clips and clothes are the same
+export async function lightFigure(geo, keep) {
+  const { MeshoptSimplifier: S } = await import('three/addons/libs/meshopt_simplifier.module.js'); await S.ready;
+  const { position: P, normal: N, uv: U } = geo.attributes, n = P.count, pos = new Float32Array(n * 3), att = new Float32Array(n * 5);
+  for (let i = 0; i < n; i++) { pos.set([P.getX(i), P.getY(i), P.getZ(i)], i * 3); att.set([N.getX(i), N.getY(i), N.getZ(i), U.getX(i), U.getY(i)], i * 5); }
+  const [ix, err] = S.simplifyWithAttributes(new Uint32Array(geo.index.array), pos, 3, att, 5, [.3, .3, .3, .5, .5], null, Math.round(geo.index.count * keep / 3) * 3, .02);
+  geo.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(ix) : ix, 1)); return err;
+}
+
 export function createActors(ctx) {
   let gltf = null, loading = null, clips = new Map();
   const rootTracks = new Map(); // clip -> hips position track (original, for root motion)
@@ -64,6 +74,8 @@ export function createActors(ctx) {
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
     loading = withPrefetched(import.meta.env.BASE_URL + 'assets/thug.glb', u => loader.loadAsync(u)).then(async g => {
       await liteModelTextures(g.scene); // (GalStrike) Lite mode
+      const keep = phoneNum('figk', .33, 1);
+      if (keep < 1) { const L = []; g.scene.traverse(o => { if (o.isMesh) L.push(o.geometry); }); for (const q of L) await lightFigure(q, keep).catch(e => console.warn('[crimes] full figures kept', e)); }
       gltf = g; clipList();
       g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
       return true;

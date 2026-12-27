@@ -108,6 +108,7 @@ body.touch-ui #sys-root:has(.sys-mis.on) .sys-crime { top: calc(env(safe-area-in
 /* short screens (a phone held sideways, less the browser bars): the top pair of the button stack moves to a fourth column, so
    nothing reaches the minimap */
 @media (max-height: 384px) {
+  body.touch-ui #sys-root .sys-banner { top: max(33vh, 118px); } /* its last line ends above the fourth column */
   #touch-ui .s5 { right: calc(var(--mr) + var(--bb) + var(--b) * 2 + var(--g) * 3); bottom: var(--mb); }
   #touch-ui .s6 { right: calc(var(--mr) + var(--bb) + var(--b) * 2 + var(--g) * 3); bottom: calc(var(--mb) + var(--b) + var(--g)); }
   body.touch-ui #sys-root .sys-sub { left: calc((100vw - 300px - env(safe-area-inset-right, 0px)) / 2); max-width: calc(100vw - 330px - env(safe-area-inset-right, 0px)); box-sizing: border-box; width: max-content; } /* left of the four columns of buttons */
