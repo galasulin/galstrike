@@ -33,7 +33,7 @@ def('Request', class { constructor(u) { this.url = String(u); } });
 const { createServer } = await import(pathToFileURL(createRequire(root + '/package.json').resolve('vite')).href);
 const server = await createServer({ root, configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true }, cacheDir: path.join(os.tmpdir(), 'phone-solids-vite') });
 const say = console.log; console.log = console.warn = () => {};
-const { buildCity } = await server.ssrLoadModule('/src/world/city.js'), THREE = await server.ssrLoadModule('three'), { HEAD } = await server.ssrLoadModule('/src/world/phonesolids.js');
+const { buildCity } = await server.ssrLoadModule('/src/world/city.js'), THREE = await server.ssrLoadModule('three'), { HEAD, RUN, ROW, runPrint } = await server.ssrLoadModule('/src/world/phonesolids.js');
 const scene = new THREE.Scene(), capabilities = { maxTextureSize: 16384, getMaxAnisotropy: () => 16, isWebGL2: true, maxTextures: 16 };
 const renderer = new Proxy({ capabilities, getContext: () => ({ getExtension: () => null, getParameter: () => 16384 }), info: { render: {}, memory: {}, programs: [] }, shadowMap: {}, state: {}, getSize: v => v.set(1280, 720), getDrawingBufferSize: v => v.set(1280, 720), getPixelRatio: () => 1, getRenderTarget: () => null, domElement: new Cv() }, { get: (t, k) => k in t ? t[k] : () => {}, set: () => true });
 const C = (await buildCity({ scene, renderer })).collision, end = C.built, b = C.bb;
@@ -80,7 +80,9 @@ else {
   const order = []; for (let i = 0; i < end; i++) if (may[i]) { const s = bare(i); if (s > 0.01) order.push([s, i]); } order.sort((x, y) => y[0] - x[0]);
   for (const [, i] of order) if (bare(i) > 0.01) may[i] = 0;
   let k = 0, c = 0; for (let i = 0; i < end; i++) k = (Math.imul(k, 31) + C.type[i] * 32 + C.kind[i]) >>> 0;
-  const bits = Buffer.alloc(HEAD + Math.ceil(end / 8)); for (let i = 0; i < end; i++) if (may[i]) { bits[HEAD + (i >> 3)] |= 1 << (i & 7); c++; }
+  const T = HEAD + Math.ceil(end / 8), bits = Buffer.alloc(T + Math.ceil(end / RUN) * ROW), S = { t: C.type, k: C.kind, b };
+  for (let a = 0, q = T; a < end; a += RUN, q += ROW) { const p = runPrint(S, a, Math.min(end, a + RUN)); bits.writeUInt32LE(p.k, q); bits.writeDoubleLE(p.sum, q + 4); }
+  for (let i = 0; i < end; i++) if (may[i]) { bits[HEAD + (i >> 3)] |= 1 << (i & 7); c++; }
   bits.writeUInt32LE(end, 0); bits.writeUInt32LE(k, 4); bits.writeDoubleLE(C.boxSum, 8); 
   if (CHECK) {
     const old = fs.existsSync(OUT) ? fs.readFileSync(OUT) : Buffer.alloc(HEAD); let diff = 0; for (let i = HEAD; i < Math.max(old.length, bits.length); i++) for (let x = (old[i] ?? 0) ^ (bits[i] ?? 0); x; x &= x - 1) diff++;
