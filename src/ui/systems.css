@@ -323,7 +323,7 @@
 .sys-sub { position: absolute; left: 50%; bottom: 13vh; transform: translateX(-50%); max-width: 60vw; text-align: center; padding: 6px 14px; background: rgba(0,0,0,.55);
   font: 600 calc(19px * var(--sub-scale, 1))/1.35 var(--sys-body); color: #fff; opacity: 0; transition: opacity .3s; }
 .sys-sub.on { opacity: 1; }
-body:has(.sys-sub.on) #hud .help { opacity: 0 !important; } /* the key list lies under the subtitle: it steps aside until the line has been said */
+body:has(.sys-sub.on) :is(#hud .help, #cmb-hud .hint) { opacity: 0 !important; } /* the key list lies under the subtitle: it steps aside until the line has been said */
 .sys-sub b { color: var(--sys-gold); font-weight: 800; margin-right: 6px; }
 
 /* collectibles: one row per district */
@@ -476,7 +476,7 @@ input[type=range].sys-range::-moz-range-thumb { width: 12px; height: 18px; backg
 .sys-mis .row .tm { color: #fff; } .sys-mis .row .sc { color: var(--sys-gold); }
 .sys-mis .ob { margin-top: 3px; font: 600 14px var(--sys-head); letter-spacing: .14em; text-transform: uppercase; color: var(--sys-soft); }
 .sys-mres { position: absolute; left: 50%; top: 18vh; transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .3s; }
-#sys-root:has(.sys-mres.on) :is(.sys-banner, .sys-crime, .sys-prompt, .sys-mis), body:has(.sys-mres.on) #cmb-hud .banner { visibility: hidden; } /* the results card stands alone */
+#sys-root:has(.sys-mres.on) :is(.sys-banner, .sys-crime, .sys-prompt, .sys-mis), body:has(.sys-mres.on) #cmb-hud :is(.banner, .bars, .hint) { visibility: hidden; } /* the results card stands alone */
 .sys-mres.on { opacity: 1; animation: sysMres .5s cubic-bezier(.2,.9,.2,1); }
 @keyframes sysMres { from { transform: translateX(-50%) scale(1.08); filter: blur(4px); } to { transform: translateX(-50%); filter: none; } }
 .sys-mres .box { position: relative; width: 400px; padding: 18px 26px 16px; background: var(--sys-navy); border: 1px solid var(--sys-line); border-top: 3px solid var(--sys-gold);

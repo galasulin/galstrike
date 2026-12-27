@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
 import { withPrefetched } from '../../world/prefetch.js'; // (load)
-import { liteModelTextures } from '../../render/quality.js';
+import { liteModelTextures, phoneNum } from '../../render/quality.js';
 
 const VARIANT_TEX = { b: import.meta.env.BASE_URL + 'assets/tex/thug_basecolor_b.webp', c: import.meta.env.BASE_URL + 'assets/tex/thug_basecolor_c.webp' };
 const LOOPS = new Set(['idle', 'idleLook', 'walk', 'jog', 'run', 'sprint', 'fightIdle', 'jumpCrouch', 'thugIdle', 'thugWebbedStruggle', 'thugGunAim']);
@@ -178,9 +178,21 @@ export function createActors(ctx) {
     return a;
   }
 
+  // phones: a figure is ~59k triangles, and all of them were drawn wherever they stood, also behind the camera. Now only the
+  // ones in view within FAR_FIG metres (there a man is 4 pixels tall), and only the two nearest cast a shadow
+  const FAR_FIG = phoneNum('pfig', 160, 0), fr = new THREE.Frustum(), pv = new THREE.Matrix4(), eye = new THREE.Vector3(), ball = new THREE.Sphere(new THREE.Vector3(), 5);
+  function limitFigures(cam) {
+    eye.setFromMatrixPosition(cam.matrixWorld); fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
+    const by = [...actors].map(a => ({ a, d: a.root.position.distanceTo(eye) })).sort((p, q) => p.d - q.d);
+    by.forEach(({ a, d }, i) => {
+      ball.center.copy(a.root.position); a.root.visible = d < 12 || d < FAR_FIG && fr.intersectsSphere(ball);
+      const sh = i < 2 && d < 40; if (a.sh !== sh) { a.sh = sh; a.root.traverse(o => { if (o.isMesh) o.castShadow = sh; }); }
+    });
+  }
+
   return {
     ready: load, prepare, show, spawn, get loaded() { return !!gltf; }, actors,
-    update(dt) { for (const a of actors) a.update(dt); },
+    update(dt) { for (const a of actors) a.update(dt); if (FAR_FIG && actors.size && ctx.camera) limitFigures(ctx.camera); },
   };
 }
 
