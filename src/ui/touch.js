@@ -21,9 +21,20 @@ body.touch-ui #hud .mm-wrap { top: calc(env(safe-area-inset-top, 0px) + 66px); b
   width: clamp(120px, 17vw, 190px); min-width: 0; }
 body.touch-ui #hud .mm { transform-origin: 100% 0; }
 @media (max-height: 480px) { body.touch-ui #hud .mm-wrap { width: 108px; top: calc(env(safe-area-inset-top, 0px) + 62px); } }
-@media (max-height: 480px) { body.touch-ui #sys-root .sys-toasts { top: calc(11vh + 92px); } } /* below the objective card */
+@media (max-height: 480px) { /* below the objective card and above the spoken line: room for two low ones (ui.js) */
+  body.touch-ui #sys-root .sys-toasts { top: calc(11vh + 92px); gap: 5px; }
+  body.touch-ui #sys-root .sys-toast { padding: 5px 14px 5px 10px; gap: 10px; }
+  body.touch-ui #sys-root .sys-toast .ti { width: 28px; height: 28px; }
+  body.touch-ui #sys-root .sys-toast h4 { font-size: 15px; }
+  body.touch-ui #sys-root .sys-toast p { font-size: 12.5px; margin-top: 1px; }
+}
 body.touch-ui #sys-root .sys-crime { right: auto; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 10px); width: min(300px, 44vw); }
 body.touch-ui #sys-root .sys-prompt .ring b { font-size: 0; }
+/* the results card is answered before anything else: the movement and fight buttons, which it can reach, step aside until then */
+body.touch-ui:has(.sys-mres.on) #touch-ui .set { visibility: hidden; }
+/* spoken lines stay left of the three columns of buttons (--b as in #touch-ui) */
+body.touch-ui #sys-root .sys-sub { --b: clamp(54px, 10.5vmin, 76px); --r: calc(env(safe-area-inset-right, 0px) + 58px + var(--b) * 3.4);
+  left: calc((100vw - var(--r)) / 2); max-width: min(60vw, calc(100vw - var(--r) - 24px)); box-sizing: border-box; width: max-content; }
 /* a fight: no key names on a touch screen, and the health bar has the corner to itself */
 body.touch-ui #cmb-hud .hint { display: none; }
 body.touch-ui:has(#cmb-hud.on) #sys-root .sys-obj { visibility: hidden; }
@@ -99,7 +110,6 @@ body.touch-ui #sys-root:has(.sys-mis.on) .sys-crime { top: calc(env(safe-area-in
 @media (max-height: 384px) {
   #touch-ui .s5 { right: calc(var(--mr) + var(--bb) + var(--b) * 2 + var(--g) * 3); bottom: var(--mb); }
   #touch-ui .s6 { right: calc(var(--mr) + var(--bb) + var(--b) * 2 + var(--g) * 3); bottom: calc(var(--mb) + var(--b) + var(--g)); }
-  body.touch-ui:has(.sys-mres.on) #touch-ui :is(.s5, .s6) { visibility: hidden; } /* the results card reaches the fourth column */
   body.touch-ui #sys-root .sys-sub { left: calc((100vw - 300px - env(safe-area-inset-right, 0px)) / 2); max-width: calc(100vw - 330px - env(safe-area-inset-right, 0px)); box-sizing: border-box; width: max-content; } /* left of the four columns of buttons */
 }
 @media (max-height: 330px) {

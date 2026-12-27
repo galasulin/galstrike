@@ -49,13 +49,14 @@ export function createUI({ camera, audio }) {
     queue.push({ title, text, ic, count, tone, sound, ms, valid, at: performance.now(), maxAge: tutorial ? 30000 : maxAge, tutorial }); pump();
   }
   let held = false, tutOn = false; // menus / photo mode: news waits (and doesn't age) until gameplay resumes
+  const low = () => innerHeight <= 480 && document.body.classList.contains('touch-ui'); // a phone held sideways has room for two (touch.js); the rest waits longer for its turn
   function pump() {
     if (bannerBusy || held) return; // toasts wait for the big banner so they never stack on top of it
-    while (active < 3 && queue.length) {
+    while (active < (low() ? 2 : 3) && queue.length) {
       if ((queue[0].tutorial && active > 0) || tutOn) break; // tutorial toasts show one at a time, alone
       const t = queue.shift();
       // drop stale news: queued too long (e.g. behind a banner) or no longer true
-      if (performance.now() - t.at > t.maxAge || (t.valid && !t.valid())) continue;
+      if (performance.now() - t.at > t.maxAge * (low() ? 3 : 1) || (t.valid && !t.valid())) continue;
       active++; if (t.tutorial) tutOn = true;
       const d = document.createElement('div'); d.className = 'sys-toast ' + t.tone + (t.tutorial ? ' tut' : '');
       d.innerHTML = `<div class="ti">${t.ic.startsWith('<') ? t.ic : badge(t.ic, 38)}</div><div><h4></h4><p></p></div><div class="ct"></div>`;

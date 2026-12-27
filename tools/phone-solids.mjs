@@ -14,7 +14,7 @@ if (!step) {
   for (const s of ['full', 'phone']) { const r = spawnSync(process.execPath, ['--max-old-space-size=7000', fileURLToPath(import.meta.url), s, dir, ...(CHECK ? ['--check'] : [])], { stdio: 'inherit' }); if (r.status) process.exit(r.status); }
   fs.rmSync(dir, { recursive: true }); process.exit(0);
 }
-const query = step === 'full' ? '?lite=1' : '?lite=2&allsolids';
+const query = step === 'full' ? '?lite=1&evenslices' : '?lite=2&allsolids';
 const def = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
 def('window', globalThis); def('self', globalThis); def('location', { search: query, href: 'http://127.0.0.1/' + query, origin: 'http://127.0.0.1', pathname: '/' });
 def('innerWidth', 1280); def('innerHeight', 720); def('devicePixelRatio', 1); def('matchMedia', () => ({ matches: false, addEventListener() {} })); def('localStorage', { getItem: () => null, setItem() {} });

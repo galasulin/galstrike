@@ -3,6 +3,7 @@
 // primitive (collision.js) in the same call, so world.raycast / groundHeight match the rendered surfaces exactly.
 // Z-fighting rules followed throughout: no two coplanar faces with the same facing ever overlap. Trims that touch a
 // wall omit their wall-side face; corner pieces are owned by the z-facing run; party-side trims never overhang.
+import { isPhone } from '../render/quality.js';
 import * as THREE from 'three';
 import { G, district, mulberry32, diagTrimRect, diagRectClear, diagLotPieces, clipPoly, polyArea, diagD, VMAP, MAPS, streetsAt, addCurbCut, DIAG_SEGS, WIDE_STREETS, WIDE_ST_SET } from './layout.js'; // (layout2 r5) addCurbCut, DIAG_SEGS // (layout2) diagTrimRect, diagRectClear (+ r2: diagLotPieces, clipPoly, polyArea, diagD)
 import { FacadeBuilder, STYLE, LAYER } from './facade.js';
@@ -228,6 +229,10 @@ function flatironPoly(b) {
   }
   return Object.assign(bboxOf(Q), { poly: Q });
 }
+// a wall with one diagonal needs the same number of slices either way, and the last digit of the sum chose: another one in
+// Safari's engine than in Chrome's, so phone-solids.bin never fitted an iPhone. In the phone tier (and in the tool that writes that
+// file) equal counts go along z. Elsewhere the choice, and with it the collision hash, stays as it was
+const even = () => isPhone() || /[?&]evenslices\b/.test(globalThis.location?.search ?? '');
 // exact-within-tol collision of a convex prism: slices across the axis that needs fewer, each box spanning the
 // polygon's section at the slice middle (error <= tol measured perpendicular to any face)
 export function polySolids(S, P, y0, y1, kind = 'wall', tol = 0.018) {
@@ -240,7 +245,7 @@ export function polySolids(S, P, y0, y1, kind = 'wall', tol = 0.018) {
   }
   if (!mx) { S.box(bb.x0, y0, bb.z0, bb.x1, y1, bb.z1, kind); return 1; }
   const dz = 2 * tol / mx, dx = 2 * tol / mz;
-  const alongZ = (bb.z1 - bb.z0) / dz <= (bb.x1 - bb.x0) / dx;
+  const nz = (bb.z1 - bb.z0) / dz, nx = (bb.x1 - bb.x0) / dx, alongZ = nz <= nx + (even() ? 1e-6 * nx : 0);
   const lo = alongZ ? bb.z0 : bb.x0, hi = alongZ ? bb.z1 : bb.x1, st = alongZ ? dz : dx;
   const n = Math.ceil((hi - lo) / st - 1e-9);
   const sect = (c) => { // [min, max] of the other coordinate on the line (z or x) = c
