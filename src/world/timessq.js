@@ -1894,7 +1894,7 @@ export function buildTimesSquare({ scene, gen }) {
     if (mh) { mh.receiveShadow = false; mh.renderOrder = 2; mh.onBeforeRender = () => { hm.color.setScalar(1 - (cityLights.enabled ? 1 : 0.72) * nightK.value); }; } // (daynight) halo glow not blown at night
     // (night) full night + real screen lights: the spill / halo cards add nothing -> not drawn (toggled from the screens'
     // own onBeforeRender, one frame lag; by day / at dusk they stay)
-    if (scrMesh && (m || mh)) scrMesh.onBeforeRender = () => { const on = !(cityLights.enabled && nightK.value > 0.99); if (m) m.visible = on; if (mh) mh.visible = on; };
+    if (scrMesh && (m || mh)) scrMesh.onBeforeRender = () => { const on = !(cityLights.enabled && nightK.value > 0.99); for (const q of [m, mh]) if (q) q.layers.mask = on ? 1 : 0; }; // layers: visible belongs to the phone's range limit
   }
   { // wear decals (plaza + avenue roadway)
     const dt = loadTex(TEX + 'ts_decals.webp', { aniso: 8 });

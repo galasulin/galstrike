@@ -170,7 +170,7 @@ export function createMarkers(scene, renderer) {
     for (const [y, r] of [[10, 1.62], [19, 1.2], [26, 0.95]]) parts.push(new THREE.TorusGeometry(r + 0.9, 0.05, 6, 48).rotateX(Math.PI / 2).translate(0, y + 1.02, 0));
     const crown = new THREE.Mesh(mergeGeometries(parts), bm); crown.name = 'towerLights'; g.add(crown);
     for (const q of parts) q.dispose();
-    const beam = new THREE.Mesh(beamGeo, beamMat(RED.clone())); beam.position.y = TOWER_H + 4.6; beam.frustumCulled = false; beam.renderOrder = 4; g.add(beam);
+    const beam = new THREE.Mesh(beamGeo, beamMat(RED.clone())); beam.position.y = TOWER_H + 4.6; beam.frustumCulled = false; beam.renderOrder = 4; if (FAR) beam.material.forceSinglePass = true; g.add(beam);
     root.add(g);
     towers.set(t.id, { g, bm, beam, crown, active: false, t, flare: 0 });
     // collision boxes (tower-local AABBs): plinth, equipment cabinets, lattice mast (lower / upper), dish platform
@@ -237,7 +237,7 @@ export function createMarkers(scene, renderer) {
     list.forEach((b, i) => { const k = Math.floor(b.pos.x / 400) + ',' + Math.floor(b.pos.z / 400); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); });
     const q = new THREE.Quaternion(), qr = new THREE.Quaternion(), m = new THREE.Matrix4(), s = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
     for (const idx of cells.values()) {
-      const mesh = new THREE.InstancedMesh(packGeo, packMat, idx.length); mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 'backpacks';
+      const mesh = new THREE.InstancedMesh(packGeo, packMat, idx.length); mesh.castShadow = !FAR; mesh.receiveShadow = true; mesh.name = 'backpacks';
       idx.forEach((i, j) => {
         const b = list[i];
         q.setFromUnitVectors(_z, b.normal);
@@ -269,7 +269,7 @@ export function createMarkers(scene, renderer) {
     [['#ee352e', '1'], ['#00933c', '4'], ['#fccc0a', 'N'], ['#0039a6', 'A']].forEach(([c, t], i) => { const x = 300 + i * 52; g.fillStyle = c; g.beginPath(); g.arc(x, 60, 22, 0, 7); g.fill(); g.fillStyle = c === '#fccc0a' ? '#000' : '#fff'; g.font = '700 28px Helvetica, Arial'; g.textAlign = 'center'; g.fillText(t, x, 61); g.textAlign = 'left'; }); }
   const signTex = new THREE.CanvasTexture(signCanvas); signTex.colorSpace = THREE.SRGBColorSpace; signTex.anisotropy = 4;
   const signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.4, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.35 });
-  let stMesh = null, globeMesh = null, signMesh = null;
+  let stMesh = null, globeMesh = null, signMesh = null, stations = [];
   function setStations(list) {
     const n = list.length;
     stMesh = new THREE.InstancedMesh(stGeo, std, n); stMesh.castShadow = true; stMesh.receiveShadow = true;
@@ -288,6 +288,7 @@ export function createMarkers(scene, renderer) {
       }
     });
     for (const im of [stMesh, globeMesh, signMesh]) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); root.add(im); }
+    stations = list.map(s => s.pos);
   }
 
   // ---------------- waypoint pillar
@@ -330,6 +331,10 @@ export function createMarkers(scene, renderer) {
           T.beam.visible = u.uFade.value > 0.01 && (l < 0.5 || ((T.g.position.x - camera.position.x) * _fwd.x + (T.g.position.z - camera.position.z) * _fwd.z) / l > -20);
         }
         const bs = THREE.MathUtils.clamp(d / 260, 1, 5) * (1 + T.flare * 2); T.beam.scale.set(bs, 1, bs);
+      }
+      if (FAR && camera && stMesh) { // phone: an entrance is 3 m tall, its lamps and sign are smaller still
+        let d = 1e9; for (const p of stations) d = Math.min(d, Math.hypot(p.x - camera.position.x, p.z - camera.position.z));
+        stMesh.visible = d < 300; globeMesh.visible = signMesh.visible = d < 150;
       }
       for (let i = pulses.length - 1; i >= 0; i--) {
         const P = pulses[i]; P.t += dt / 4.5; if (P.t < 0) continue; P.m.visible = true;

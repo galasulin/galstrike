@@ -10,7 +10,7 @@ import { Animator } from './anim/animator.js';
 import { legacyAnim } from './anim/legacy.js';
 import { applySuitFabric } from './suitfabric.js';
 import { withPrefetched } from '../world/prefetch.js'; // (load)
-import { liteModelTextures } from '../render/quality.js'; // (GalStrike) Lite mode
+import { liteModelTextures, isPhone } from '../render/quality.js'; import { lightShadow } from '../render/phonelight.js'; // (GalStrike) Lite mode
 
 const LOGICAL = ['hips', 'spine', 'chest', 'neck', 'head',
   'upperArmL', 'lowerArmL', 'handL', 'upperArmR', 'lowerArmR', 'handR',
@@ -250,6 +250,7 @@ export async function loadCharacter(renderer) {
     root.traverse(o => {
       if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
     });
+    if (isPhone()) { const L = []; root.traverse(o => { if (!o.isMesh) return; if (/^Lens/.test(o.name)) o.castShadow = false; else if (o.isSkinnedMesh) L.push(o); }); for (const o of L) await lightShadow(o, .2).catch(e => console.warn('[player] full shadow kept', e)); }
     applySuitFabric(root); // Advanced-suit fabric look (user r-suitfabric; suits.js switches it off for other suits)
     bones = resolveBones(root);
     const missing = LOGICAL.filter(k => !bones[k]);

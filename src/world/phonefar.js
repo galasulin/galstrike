@@ -11,6 +11,7 @@
 //                      every pass still walked over each of them
 // Call it before the geometry's first upload.
 import * as THREE from 'three';
+import { bigPartsFar, castersOf, shadowOnlyIfSeen } from '../render/phonelight.js';
 
 const STRIP = 128, SHADOW = 90;
 const MERGED = /^(farCity|farCityRoofs|farCityMass|farBulkheads|sidewalks|markings|streetGrime|seawall\+parkwall|bridgeStone|bridgeSteel|bridgeCables)$/;
@@ -21,17 +22,17 @@ const NEAR = { backpacks: 150, 'roof-trees': 400, tsBollards: 110, tsPlanters: 1
 
 // what is smaller than a pixel on a phone long before the haze: paint and dirt on the ground, facade trim, stains on roofs (m)
 const PAINT = { streetGrime: 300, markings: 550 };
-const FINE = [[/^detail /, 500], [/^roofAO /, 400], [/^roofStreaks /, 300]];
+const FINE = [[/^detail /, 420], [/^roofAO /, 400], [/^roofStreaks /, 300]];
 const rangeOf = (name, far) => Math.min(far, NEAR[name] ?? FINE.find(([re]) => re.test(name))?.[1] ?? far);
 
 // static merged meshes: hidden while their nearest triangle is farther than this (m); 0 = as far as the city is drawn
 const REACH = [
-  [/^ts(RoadWear\d*|CrossWear|RoadDust|Decals|Spill|Cafe|AO|Pavers)$/, 150], [/^ts(Shops|TKTS|Glass)$/, 300], // paint and dirt on the ground, shop fronts
+  [/^ts(RoadWear\d*|CrossWear|RoadDust|Decals|Spill|Cafe|AO|Pavers)$/, 150], [/^(ts(Shops|TKTS|Glass|Ticker)|grandCentralGlow)$/, 300], [/^(tsHalo|wetBands)$/, 400], // paint and dirt on the ground, shop fronts
   [/^(park-(lamp-globes|blankets|hexpavers|water-shallows|ballfield-\w+|met-\w+|skylights)|parkReeds)$/, 280], [/^(park-drives|parkPaths)$/, 650],
-  [/^(farLand-|palisadesCliff|coastLawn|bridge(Stone|Steel|Cables|Deck|Truss)|farBulkheads|farCity|wetBands|highwayRoad|plazaPaving|billboard-ads|seawall|bladeFaces|park$|parkWater)/, 0],
+  [/^(farLand-|palisadesCliff|coastLawn|bridge(Stone|Steel|Cables|Deck|Truss)|farBulkheads|farCity|highwayRoad|plazaPaving|billboard-ads|seawall|bladeFaces|park$|parkWater)/, 0],
 ];
 const ROOF_ONLY = /^(roofAO|roofStreaks) |^(vents|hvac|dish)-(mid|far)$|^roofplants-/; // stains, small boxes and plants on the roofs: not seen from the street
-const NO_SHADOW = /^(backpacks|pigeons|bags|trash|boats-)/; // shadows of a few pixels
+const NO_SHADOW = /^((backpacks|pigeons|bags|trash|boats-)|(bridge(Deck|Steel|Stone|Truss)|park-blankets|park-reeds|parkReeds|dish|mast|post|shedjunk|doorman|hvac|vents|seawall\+parkwall|signpole|meter)$)/; // shadows of a few pixels
 const CELL = 64;
 
 const _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _p = new THREE.Vector3();
@@ -75,8 +76,10 @@ function merged(mesh, far) {
   };
   mesh.onBeforeShadow = (r, o, cam) => { eye.setFromMatrixPosition(cam.matrixWorld); g.setDrawRange(...stripRange(strips, b => dist(b, eye) < SHADOW)); };
   mesh.onAfterRender = mesh.onAfterShadow = () => g.setDrawRange(0, full);
+  const casts = mesh.castShadow && SMALL[mesh.name] ? castersOf(mesh) : null;
   const mask = mesh.layers.mask, F = new THREE.Frustum(), W = new THREE.Matrix4(), at = new THREE.Vector3(); // nothing of it on the screen or in the shadows: no (empty) draw call. Layers, because reach() and the tiles own visible
   return (cam) => {
+    if (casts) mesh.castShadow = casts();
     W.copy(cam.projectionMatrix); W.elements[0] *= 0.7; W.elements[5] *= 0.7; // a wider view: the camera may still turn before this frame is drawn
     at.setFromMatrixPosition(cam.matrixWorld); F.setFromProjectionMatrix(_m.multiplyMatrices(W, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
     mesh.layers.mask = strips.some(({ box: b }) => { const d = dist(b, at); return d < far && F.intersectsBox(b) || mesh.castShadow && d < SHADOW; }) ? mask : 0;
@@ -177,7 +180,10 @@ export function limitToPhone(root, far) {
     else if (/^coast-[mf]/.test(o.name) && o.isMesh && o.geometry.index && !Array.isArray(o.material)) jobs.push(() => { each.push(merged(o, 650)); near.push(reach(o, 650)); }); // piers and railings
     else if (SMALL[o.name] && o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material)) jobs.push(() => { const g = o.geometry; if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)); each.push(merged(o, SMALL[o.name])); });
     else if (/^boat(s-|Wakes$)/.test(o.name) && o.isInstancedMesh) each.push(moving(o, /ferry|barge|tour/.test(o.name) ? far : 500));
+    if (o.isMesh && o.name === 'grandCentral') jobs.push(() => bigPartsFar(o)); // 95 thousand triangles, seen from half a kilometre
     if (o.isMesh && NO_SHADOW.test(o.name)) o.castShadow = false;
+    if (o.isInstancedMesh && o.castShadow && (o.userData.pool || /^veh-|^roof-trees$|^ts(Greens|Hedges|Planters|Bollards|Trash|Cafe)$/.test(o.name))) shadowOnlyIfSeen(o);
+    if (o.isMesh && o.material?.transparent && o.material.side === THREE.DoubleSide && /^ts(Spill|Halo)$/.test(o.name)) o.material.forceSinglePass = true; // light added to light: the order of the two sides does not matter
     if (o.isMesh && ROOF_ONLY.test(o.name)) roof.push(o); // (also the tiles that are off right now)
     if (o.isMesh && !o.isInstancedMesh && o.visible && !o.geometry.isInstancedBufferGeometry) {
       const r = SMALL[o.name] ?? REACH.find(([re]) => re.test(o.name))?.[1];

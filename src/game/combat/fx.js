@@ -4,6 +4,7 @@
 // All textures are generated on canvases at start-up (no external files). Colours are linear HDR (pipeline blooms > 1).
 import * as THREE from 'three';
 import { clamp, rnd, UP } from './util.js';
+import { isPhone } from '../../render/quality.js'; import { mergeByMaterial } from '../../render/phonelight.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
 
@@ -228,6 +229,7 @@ export function makePistol() {
   const gr = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.1, 0.035), grip); gr.position.set(0, -0.04, -0.015); gr.rotation.x = 0.28;
   const guard = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 5, 10, Math.PI), metal); guard.position.set(0, -0.004, 0.035); guard.rotation.set(0, Math.PI / 2, Math.PI);
   for (const m of [slide, frame, gr, guard]) { m.castShadow = true; g.add(m); }
+  if (isPhone()) mergeByMaterial(g, false); // two draws instead of eight; its own shadow is a pixel
   g.userData.muzzle = new THREE.Vector3(0, 0.03, 0.15);
   return g;
 }

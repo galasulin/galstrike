@@ -2,6 +2,7 @@
 // webbed with both hands, yanked overhead, hurled at an enemy (R / L1+R1).
 import * as THREE from 'three';
 import { clamp, rnd } from './util.js';
+import { isPhone } from '../../render/quality.js'; import { mergeByMaterial } from '../../render/phonelight.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 
@@ -65,7 +66,7 @@ export function createProps(c) {
         if (list.some(p => p.pos.distanceTo(_v.set(x, gy, z)) < 1.2)) continue;
         const kind = ['bin', 'crate', 'drum'][k % 3];
         const m = kind === 'bin' ? makeBin(mats) : kind === 'crate' ? makeCrate(mats) : makeDrum(mats);
-        m.g.position.set(x, gy, z); m.g.rotation.y = Math.random() * 6.28; m.g.name = 'cmb-prop-' + kind; scene.add(m.g);
+        m.g.position.set(x, gy, z); m.g.rotation.y = Math.random() * 6.28; m.g.name = 'cmb-prop-' + kind; if (isPhone()) mergeByMaterial(m.g); scene.add(m.g);
         list.push({ kind, ...m, pos: m.g.position, vel: new THREE.Vector3(), spin: new THREE.Vector3(), state: 'rest', t: 0 });
         k++;
       }

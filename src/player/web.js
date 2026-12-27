@@ -1,5 +1,5 @@
 // OWNER: gameplay agent. Web strand rendering (screen-space expanded AA ribbons) + thwip impact splats.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { isPhone } from '../render/quality.js';
 
 // Two-handed swing grip (animator -> web): when the free hand joins the line below the web hand, the strand is extended
 // past the web hand down to the second hand's grip (world-space offset from the web palm, weighted) so both fists sit on it.
@@ -103,7 +103,7 @@ export const webVenom = () => _venom;
 
 export class Strands {
   constructor(counts, { widthK = 1 } = {}) { // counts: segments per strand; widthK scales the look's world width
-    this.counts = counts; this.widthK = widthK;
+    this.counts = counts; this.widthK = widthK; this.live = new Uint8Array(counts.length);
     const nPts = counts.reduce((s, c) => s + c + 1, 0);
     const pos = new Float32Array(nPts * 2 * 3), nxt = new Float32Array(nPts * 2 * 3);
     const side = new Float32Array(nPts * 2), along = new Float32Array(nPts * 2), sw = new Float32Array(nPts * 2), dist = new Float32Array(nPts * 2);
@@ -135,7 +135,7 @@ export class Strands {
     this.mesh.name = 'WebStrands';
   }
   setStrand(si, pts, width = 1) { // pts: array of Vector3 length counts[si]+1 (or fewer => collapsed)
-    const c = this.counts[si], base = this.offsets[si];
+    const c = this.counts[si], base = this.offsets[si]; this.live[si] = 1;
     const P = this.geo.attributes.position.array, N = this.geo.attributes.nextPos.array, W = this.geo.attributes.strandW.array, D = this.geo.attributes.dist.array;
     // arc length measured from the anchor (last) end, so surface detail (venom lumps) stays fixed on the cord as it extends
     let acc = 0; const last = Math.min(c, pts.length - 1);
@@ -155,8 +155,8 @@ export class Strands {
       }
     }
   }
-  hideStrand(si) { const z = new THREE.Vector3(0, -1e4, 0); this.setStrand(si, [z, z]); }
-  commit() { for (const a of ['position', 'nextPos', 'strandW', 'dist']) this.geo.attributes[a].needsUpdate = true; }
+  hideStrand(si) { const z = new THREE.Vector3(0, -1e4, 0); this.setStrand(si, [z, z]); this.live[si] = 0; }
+  commit() { if (isPhone()) this.mesh.visible = this.live.includes(1); /* no web in the air: no draw call */ for (const a of ['position', 'nextPos', 'strandW', 'dist']) this.geo.attributes[a].needsUpdate = true; }
 }
 
 // ------------------------------------------------------------- splat texture (web impact)

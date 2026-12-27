@@ -73,7 +73,7 @@ export class Pool {
     this.items = []; // {x,y,z,ry,s,sx?,sy?,sz?,color?,extra:{}}
     this.extraDefs = extra;
     this.mesh = new THREE.InstancedMesh(geo, mat, max);
-    this.mesh.name = name;
+    this.mesh.name = name; this.mesh.userData.pool = true;
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = castShadow; this.mesh.receiveShadow = receiveShadow;

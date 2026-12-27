@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
 import { withPrefetched } from '../../world/prefetch.js'; // (load)
-import { liteModelTextures, phoneNum } from '../../render/quality.js';
+import { liteModelTextures, phoneNum, isPhone } from '../../render/quality.js'; import { lightShadow, useLight } from '../../render/phonelight.js';
 
 const VARIANT_TEX = { b: import.meta.env.BASE_URL + 'assets/tex/thug_basecolor_b.webp', c: import.meta.env.BASE_URL + 'assets/tex/thug_basecolor_c.webp' };
 const LOOPS = new Set(['idle', 'idleLook', 'walk', 'jog', 'run', 'sprint', 'fightIdle', 'jumpCrouch', 'thugIdle', 'thugWebbedStruggle', 'thugGunAim']);
@@ -97,6 +97,7 @@ export function createActors(ctx) {
     if (samples || !await load()) return;
     samples = new THREE.Group(); samples.name = 'crime-samples'; samples.visible = false;
     gltf.scene.updateMatrixWorld(true);
+    if (isPhone()) { const L = []; gltf.scene.traverse(o => { if (o.isSkinnedMesh && o.geometry.index) L.push(o); }); for (const o of L) await lightShadow(o, .25).catch(e => console.warn('[crime] full shadow kept', e)); }
     gltf.scene.traverse(o => { if (o.isSkinnedMesh) o.computeBoundingSphere(); }); // copied by every clone (walks all the vertices)
     const maps = new Set();
     for (const v of ['a', ...Object.keys(VARIANT_TEX)]) {
@@ -117,7 +118,7 @@ export function createActors(ctx) {
     const root = skeletonClone(gltf.scene); root.name = `crime-${role}-${++seq}`;
     root.traverse(o => {
       if (!o.isMesh) return;
-      o.material = o.material.clone();
+      o.material = o.material.clone(); useLight(o);
       const m = variantMap(variant); if (m) { o.material.map = m; o.material.needsUpdate = true; }
     });
     const g = new THREE.Group(); g.add(root); g.position.copy(pos); g.rotation.y = yaw;
