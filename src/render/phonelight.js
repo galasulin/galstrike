@@ -91,6 +91,22 @@ export function shadowOnlyIfSeen(mesh) { // instanced props: no instance with a 
   };
   mesh.onAfterShadow = function (...a) { this.count = was; after.apply(this, a); };
 }
+const SCREEN = new THREE.Frustum(), S = new THREE.Sphere();
+export function drawOnlyIfSeen(mesh, most = 1500) { // the same for the picture itself: every instance outside the view = no draw call (the pools keep a wide margin around the view)
+  const g = mesh.geometry, before = mesh.onBeforeRender, after = mesh.onAfterRender; let was = 0;
+  mesh.onBeforeRender = function (r, sc, cam, ...rest) {
+    before.call(this, r, sc, cam, ...rest); was = this.count; if (!was || was > most) return;
+    SCREEN.setFromProjectionMatrix(W.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    const m = this.instanceMatrix.array; let any = false;
+    for (let i = 0; i < was && !any; i++) {
+      I.fromArray(m, i * 16); const k = I.getMaxScaleOnAxis(); if (!k) continue;
+      S.center.copy(g.boundingSphere.center).applyMatrix4(I).applyMatrix4(this.matrixWorld); S.radius = g.boundingSphere.radius * k + 1.5; any = SCREEN.intersectsSphere(S);
+    }
+    if (!any) this.count = 0;
+  };
+  mesh.onAfterRender = function (...a) { this.count = was; after.apply(this, a); };
+}
 export function castersOf(mesh, cell = 16) { // merged props: () => does any part of it have a visible shadow
   const p = mesh.geometry.attributes.position, C = new Map(), v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld); const k = `${Math.floor(v.x / cell)},${Math.floor(v.z / cell)}`; let b = C.get(k); if (!b) C.set(k, b = new THREE.Box3()); b.expandByPoint(v); }

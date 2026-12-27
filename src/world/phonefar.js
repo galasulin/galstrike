@@ -11,7 +11,7 @@
 //                      every pass still walked over each of them
 // Call it before the geometry's first upload.
 import * as THREE from 'three';
-import { bigPartsFar, castersOf, shadowOnlyIfSeen } from '../render/phonelight.js';
+import { bigPartsFar, castersOf, drawOnlyIfSeen, shadowOnlyIfSeen } from '../render/phonelight.js';
 
 const STRIP = 128, SHADOW = 90;
 const MERGED = /^(farCity|farCityRoofs|farCityMass|farBulkheads|sidewalks|markings|streetGrime|seawall\+parkwall|bridgeStone|bridgeSteel|bridgeCables)$/;
@@ -182,6 +182,7 @@ export function limitToPhone(root, far) {
     else if (/^boat(s-|Wakes$)/.test(o.name) && o.isInstancedMesh) each.push(moving(o, /ferry|barge|tour/.test(o.name) ? far : 500));
     if (o.isMesh && o.name === 'grandCentral') jobs.push(() => bigPartsFar(o)); // 95 thousand triangles, seen from half a kilometre
     if (o.isMesh && NO_SHADOW.test(o.name)) o.castShadow = false;
+    if (o.isInstancedMesh && (o.userData.pool || /^(veh|people-[mf]_|highwayVeh)|^roof-trees$/.test(o.name))) drawOnlyIfSeen(o);
     if (o.isInstancedMesh && o.castShadow && (o.userData.pool || /^veh-|^roof-trees$|^ts(Greens|Hedges|Planters|Bollards|Trash|Cafe)$/.test(o.name))) shadowOnlyIfSeen(o);
     if (o.isMesh && o.material?.transparent && o.material.side === THREE.DoubleSide && /^ts(Spill|Halo)$/.test(o.name)) o.material.forceSinglePass = true; // light added to light: the order of the two sides does not matter
     if (o.isMesh && ROOF_ONLY.test(o.name)) roof.push(o); // (also the tiles that are off right now)
