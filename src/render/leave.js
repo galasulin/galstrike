@@ -16,7 +16,7 @@ export function watch(gl) {
   const live = {};
   for (const k of KINDS) {
     const set = live[k] = new Set(), make = gl['create' + k], del = gl['delete' + k];
-    gl['create' + k] = function () { const o = make.call(gl); if (o) set.add(o); return o; };
+    gl['create' + k] = function (type) { const o = make.call(gl, type); if (o) set.add(o); return o; };
     gl['delete' + k] = function (o) { set.delete(o); return del.call(gl, o); };
   }
   return live;
