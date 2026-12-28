@@ -1,13 +1,14 @@
 // (GalStrike perf) A reload builds the new city while the browser still holds the old page: its arrays wait for a garbage
 // collection and its GPU objects for the old document to go, so both cities are in memory at once (Safari: 5 GB became
 // 9.6 GB and more; a phone closes the tab long before that). When the page is left, everything large goes at once:
-//   GPU buffers / textures / renderbuffers   deleted one by one (every live one is known, see watch)
+//   GPU objects                              deleted one by one (every live one is known, see watch). The holders go first: a
+//                                            buffer stays alive in its vertex array, a texture in its framebuffer
 //   typed arrays                             emptied with ArrayBuffer.transfer: freed now, not at a garbage collection
 //   decoded pictures and canvases            closed
 // Only on pagehide: a page that got beforeunload can still stay. A page that comes back from the back / forward cache has
 // nothing left to show, so it loads again. The context is not "lost" on purpose: contextloss.js would take that for a broken
 // GPU and lower the quality.   ?keepleave = off (A/B memory measurements)
-const KINDS = ['Buffer', 'Texture', 'Renderbuffer'];
+const KINDS = ['VertexArray', 'Framebuffer', 'Buffer', 'Texture', 'Renderbuffer', 'Program', 'Shader'];
 const MAX_MS = 400; // the next page waits for this
 
 // every live GPU object of this context, by kind
@@ -60,7 +61,8 @@ export function freeOnLeave(renderer, getRoots) {
     for (const k of KINDS) for (const o of [...live[k]]) { gl['delete' + k](o); objects++; }
     gl.flush();
     const r = emptyArrays(getRoots().filter(Boolean));
-    console.log(`[mem] page left: ${objects} GPU objects, ${(r.bytes / 1048576).toFixed(0)} MB of arrays (${r.seen} looked at${r.done ? '' : ', out of time'}) freed in ${(performance.now() - t0).toFixed(0)} ms`);
+    // the console of a page being left is not shown everywhere: kept for the next one (this tab only)
+    try { sessionStorage.setItem('gs.left', `${objects} GPU objects, ${(r.bytes / 1048576).toFixed(0)} MB of arrays (${r.seen} looked at${r.done ? '' : ', out of time'}) freed in ${(performance.now() - t0).toFixed(0)} ms`); } catch { /* blocked */ }
   };
   addEventListener('pagehide', leave);
   addEventListener('pageshow', e => { if (e.persisted && gone) location.reload(); });
