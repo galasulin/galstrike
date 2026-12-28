@@ -77,6 +77,7 @@ html.lang-he .sys-pin .d { font-family: var(--sys-body); font-weight: 700; }
 /* ------------------------------------------------------------------ HUD layer (#sys-root): mirrored to the right */
 html[dir=rtl] .sys-key { margin-right: 0; margin-left: .5em; }
 html[dir=rtl] .sys-prompt.anchored, html[dir=rtl] .sys-prompt.anchored.on { transform: translate(-100%, -50%); }
+html[dir=rtl] .sys-prompt.anchored.aside { transform: translate(0, -50%); } /* right of the news on a touch screen (ui.js) */
 html[dir=rtl] .sys-xp { left: auto; right: 2.2vw; transform: translateX(16px); }
 html[dir=rtl] .sys-xp.on { transform: none; }
 html[dir=rtl] .sys-xp .bar { transform: skewX(20deg) scaleX(-1); }

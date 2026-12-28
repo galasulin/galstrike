@@ -99,7 +99,7 @@ export function createUI({ camera, audio }) {
     if (k !== promptKey) { promptKey = k; $('.sys-prompt .lbl').textContent = p.label; $('.sys-prompt .sub').textContent = p.sub || ''; $('.sys-prompt .ring b').textContent = p.key || 'F'; }
     const off = (119.4 * (1 - (p.progress || 0))).toFixed(1); if (off !== promptOff) { promptOff = off; promptArc.style.strokeDashoffset = off; }
     // anchor next to the object in the world (Insomniac style) when it's on screen, else the default slot
-    let anchored = false;
+    let anchored = false, aside = false;
     if (p.pos) {
       _p.copy(p.pos).applyMatrix4(camera.matrixWorldInverse);
       if (_p.z < -0.5) {
@@ -107,7 +107,10 @@ export function createUI({ camera, audio }) {
         if (Math.abs(_p.x) < 0.85 && Math.abs(_p.y) < 0.8) {
           // (i18n) RTL: the prompt sits to the LEFT of the object (its right edge at the anchor; see rtl.css)
           const rtl = isRtl(), sx = (_p.x * 0.5 + 0.5) * innerWidth + (rtl ? -26 : 26), sy = (-_p.y * 0.5 + 0.5) * innerHeight;
-          const pk = (rtl ? Math.max(320, sx) : Math.min(innerWidth - 320, sx)).toFixed(0) + '|' + Math.max(80, Math.min(innerHeight * 0.62, sy)).toFixed(0);
+          // a touch screen has the news on the left, where the prompt may land: it moves to the right of them, on the other side of the object
+          const news = active && document.body.classList.contains('touch-ui') ? el.toasts.getBoundingClientRect() : null, w = el.prompt.offsetWidth, x0 = rtl ? Math.max(320, sx) - w : Math.min(innerWidth - 320, sx);
+          aside = !!news && news.height > 0 && x0 < news.right + 8 && x0 + w > news.left && Math.abs(Math.max(80, Math.min(innerHeight * 0.62, sy)) - (news.top + news.bottom) / 2) < news.height / 2 + 34;
+          const pk = (aside ? Math.max(news.right + 12, sx + (rtl ? 52 : 0)) : rtl ? Math.max(320, sx) : Math.min(innerWidth - 320, sx)).toFixed(0) + '|' + Math.max(80, Math.min(innerHeight * 0.62, sy)).toFixed(0);
           if (pk !== promptPos) { promptPos = pk; const [l, t] = pk.split('|'); el.prompt.style.left = l + 'px'; el.prompt.style.top = t + 'px'; el.prompt.style.bottom = 'auto'; }
           anchored = true;
         }
@@ -115,6 +118,7 @@ export function createUI({ camera, audio }) {
     }
     if (!anchored && promptPos !== 'free') { promptPos = 'free'; el.prompt.style.left = ''; el.prompt.style.top = ''; el.prompt.style.bottom = ''; }
     if (el.prompt._anch !== anchored) { el.prompt._anch = anchored; el.prompt.classList.toggle('anchored', anchored); }
+    if (el.prompt._side !== aside) { el.prompt._side = aside; el.prompt.classList.toggle('aside', aside); }
     if (!el.prompt._on) { el.prompt._on = true; el.prompt.classList.add('on'); }
   }
 
