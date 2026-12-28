@@ -22,6 +22,7 @@ import { uploadLightData } from './render/citylights.js'; import { limitToPhone 
 import { releaseAfterUpload, uploadNow } from './render/freegeo.js'; // (GalStrike perf)
 import { watchContextLoss } from './render/contextloss.js';
 import { createWarmup } from './render/warmup.js'; // (perf r3)
+import { freeOnLeave } from './render/leave.js';
 import { REFL_LAYER } from './world/water.js';
 import { BIG_CASTER_LAYER } from './render/csm.js';
 import { isLite, dprCap, LITE_TEX, isPhone, phoneFar, phoneNum, watchTabKill } from './render/quality.js'; // (GalStrike) Lite mode (phones / tablets)
@@ -55,6 +56,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, dprCap()));
 // A stage that really passes its own limit still fails to link and is reported as an error
 renderer.capabilities.maxTextures = renderer.getContext().getParameter(0x8B4D);
 pickFacTable(renderer.capabilities.maxVertexTextures, renderer.capabilities.maxTextures);
+// a reload must not hold two cities: what this page holds goes when it is left
+const leaveLast = freeOnLeave(renderer, () => [scene, window.__ctx, window.__sys, window.__cmb, window.__trav]);
 // (GalStrike) Lite: three.js downsizes any image texture above this on upload (ad / sign / road atlases 2048-4096 px)
 if (isLite()) { renderer.capabilities.maxTextureSize = Math.min(renderer.capabilities.maxTextureSize, LITE_TEX); uploadBigData(renderer); }
 renderer.setSize(innerWidth, innerHeight);
@@ -112,7 +115,7 @@ const warmup = (!shotName || params.has('warm')) && !params.has('nowarm') ? crea
 if (warmup) { lighting.update(camera); pipeline.prepareMaterials?.(); warmup.rescan(); warmup.flush(); await warmup.settle(k => boot.sub(k)); }
 await boot.stage('frame');
 let framesDrawn = 0;
-const systemsReady = shotName ? Promise.resolve() : import('./game/systems/index.js').then(m => m.initSystems(ctx)).catch(e => console.error('[systems] init failed', e)) // open-world systems (C5)
+const systemsReady = shotName ? Promise.resolve() : import('./game/systems/index.js').then(m => m.initSystems(ctx)).catch(e => console.error('[systems] init failed', e)).finally(leaveLast) // open-world systems (C5)
   .then(() => import('./game/combat/index.js')).then(m => m.initCombat(ctx)).catch(e => console.error('[combat] init failed', e)) // combat (C5)
   // (GalStrike perf) the street-crime actors and chase cars too, or the first crime freezes the game; never holds the
   // loading screen for more than 6 s
