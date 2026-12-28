@@ -17,12 +17,12 @@ const STRIP = 128, SHADOW = 90;
 const MERGED = /^(farCity|farCityRoofs|farCityMass|farBulkheads|sidewalks|markings|streetGrime|seawall\+parkwall|bridgeStone|bridgeSteel|bridgeCables)$/;
 const INSTANCED = { neonTubes: ['iO', 0, 2, 260], 'park-canopy-shade': ['aTree', 0, 1, 500] }; // attribute with the place, where its x and z are, how far it is drawn (m)
 
-const SMALL = { 'park-path-furniture': 220, 'park-wall-benches': 220, 'park-reeds': 220, 'park-lamps': 260, 'park-path-globes': 400, 'park-setpieces': 450, tsFrames: 280 }; // merged: how far they are drawn (m)
-const NEAR = { backpacks: 150, 'roof-trees': 400, tsBollards: 110, tsPlanters: 150, tsHedges: 150, tsTrash: 110, tsCafe: 110, tsGreens: 150, tsRoadDust: 150, 'park-blankets': 250, parkReeds: 280 }; // instanced, whole meshes: a backpack mesh is a 400 m cell
+const SMALL = { 'park-path-furniture': 220, 'park-wall-benches': 220, 'park-reeds': 220, 'park-lamps': 260, 'park-path-globes': 400, 'park-setpieces': 450, tsFrames: 200 }; // merged: how far they are drawn (m)
+const NEAR = { backpacks: 150, 'roof-trees': 400, tsBollards: 110, tsPlanters: 150, tsHedges: 150, tsTrash: 110, tsCafe: 110, tsGreens: 100, tsRoadDust: 150, 'park-blankets': 250, parkReeds: 280 }; // instanced, whole meshes: a backpack mesh is a 400 m cell
 
 // what is smaller than a pixel on a phone long before the haze: paint and dirt on the ground, facade trim, stains on roofs (m)
 const PAINT = { streetGrime: 300, markings: 550 };
-const FINE = [[/^detail /, 420], [/^roofAO /, 400], [/^roofStreaks /, 300]];
+const FINE = [[/^detail /, 320], [/^roofAO /, 400], [/^roofStreaks /, 300]];
 const rangeOf = (name, far) => Math.min(far, NEAR[name] ?? FINE.find(([re]) => re.test(name))?.[1] ?? far);
 
 // static merged meshes: hidden while their nearest triangle is farther than this (m); 0 = as far as the city is drawn
@@ -32,7 +32,7 @@ const REACH = [
   [/^(farLand-|palisadesCliff|coastLawn|bridge(Stone|Steel|Cables|Deck|Truss)|farBulkheads|farCity|highwayRoad|plazaPaving|billboard-ads|seawall|bladeFaces|park$|parkWater)/, 0],
 ];
 const ROOF_ONLY = /^(roofAO|roofStreaks) |^(vents|hvac|dish)-(mid|far)$|^roofplants-/; // stains, small boxes and plants on the roofs: not seen from the street
-const NO_SHADOW = /^((backpacks|pigeons|bags|trash|boats-)|(bridge(Deck|Steel|Stone|Truss)|park-blankets|park-reeds|parkReeds|dish|mast|post|shedjunk|doorman|hvac|vents|seawall\+parkwall|signpole|meter)$)/; // shadows of a few pixels
+const NO_SHADOW = /^((backpacks|pigeons|bags|trash|boats-)|(bridge(Deck|Steel|Stone|Truss)|park-blankets|park-reeds|parkReeds|dish|mast|post|shedjunk|doorman|hvac|vents|seawall\+parkwall|signpole|meter|ts(Greens|Bollards|Frames|Trash))$)/; // shadows of a few pixels; in Times Square the small ones were 100 thousand triangles of a fight's 2 million (its planters and hedges keep theirs)
 const CELL = 64;
 
 const _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _p = new THREE.Vector3();

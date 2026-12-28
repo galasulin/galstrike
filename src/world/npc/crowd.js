@@ -76,8 +76,8 @@ const UMB = P_([0x111111, 0x16181d, 0x1d2638, 0x7a1a1e, 0x2b2b2b, 0x2d4f7e]);
 // variant pick weights (office wear dominates midtown, refs 12/13); unknown names weigh 1
 const VWEIGHT = { m_suit: 1.4, m_suit2: 1.8, f_blazer: 1.7, m_overcoat: 1.5, m_coat: 1.3, f_coat: 1.3, f_trench: 1.2, f_umbrella: 0.45, m_rain: 0.45,
   m_shorts: 0.35, m_heavy: 0.55, f_puffer: 0.6, f_dress: 0.8, f_skirt: 0.75, m_tee: 0.8, m_hoodie: 0.9, f_tote: 1.0, m_vest: 0.7 };
-// phone: 13 of the 24 outfits (each one is a draw call per level of detail); colours still vary from person to person
-if (phoneNum('ppeoplefew', 1, 0)) for (const n of ['m_suit2', 'm_coat', 'm_rain', 'm_heavy', 'm_vest', 'm_glasses', 'f_trench', 'f_puffer', 'f_skirt', 'f_tote', 'f_umbrella']) VWEIGHT[n] = 0;
+// phone: 10 of the 24 outfits (each one is a draw call per level of detail); colours still vary from person to person
+if (phoneNum('ppeoplefew', 1, 0)) for (const n of ['m_suit2', 'm_coat', 'm_rain', 'm_heavy', 'm_vest', 'm_glasses', 'f_trench', 'f_puffer', 'f_skirt', 'f_tote', 'f_umbrella', 'm_overcoat', 'f_jacket', 'm_shorts']) VWEIGHT[n] = 0;
 const OUTER_CODE = { jacket: 1, coat: 2, puffer: 3, suit: 4, vest: 5 };
 const pick = (a, r) => a[Math.floor(r() * a.length)];
 function outfitFor(v, r) {

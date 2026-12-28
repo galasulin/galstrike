@@ -19,7 +19,7 @@ const LOOPS = new Set(['idle', 'idleLook', 'walk', 'jog', 'run', 'sprint', 'figh
 const ROOT_MOTION = new Set(['thugStumbleBack', 'thugStumbleLeft', 'thugStumbleRight', 'thugKnockdown', 'thugGetUp']);
 const SPEED = { walk: 1.25, jog: 3.2, run: 5.8, sprint: 9.0 };
 
-// phones: a figure is 56k triangles, drawn again for its shadow, and up to six stand in one fight. It gets about a third of
+// phones: a figure is 56k triangles, drawn again for its shadow, and up to six stand in one fight. It gets about a quarter of
 // them, chosen once at load: the points, their skinning and the texture coordinates stay, so clips and clothes are the same
 export async function lightFigure(geo, keep) {
   const { MeshoptSimplifier: S } = await import('three/addons/libs/meshopt_simplifier.module.js'); await S.ready;
@@ -74,7 +74,7 @@ export function createActors(ctx) {
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
     loading = withPrefetched(import.meta.env.BASE_URL + 'assets/thug.glb', u => loader.loadAsync(u)).then(async g => {
       await liteModelTextures(g.scene); // (GalStrike) Lite mode
-      const keep = phoneNum('figk', .33, 1);
+      const keep = phoneNum('figk', .24, 1);
       if (keep < 1) { const L = []; g.scene.traverse(o => { if (o.isMesh) L.push(o.geometry); }); for (const q of L) await lightFigure(q, keep).catch(e => console.warn('[crimes] full figures kept', e)); }
       gltf = g; clipList();
       g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
