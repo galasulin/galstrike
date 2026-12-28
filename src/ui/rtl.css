@@ -247,7 +247,7 @@ html[dir=rtl] body.touch-ui .sys-obj { right: auto; left: 2.2vw; border-right: 0
   background: linear-gradient(90deg, rgba(8,15,38,.78), rgba(8,15,38,.35) 75%, rgba(8,15,38,0)); }
 html[dir=rtl] body.touch-ui .sys-toasts { right: auto; left: 2.2vw; }
 html[dir=rtl] body.touch-ui .sys-toast { border-right: 0; border-left: 3px solid var(--sys-red); padding: 12px 18px 12px 14px;
-  background: linear-gradient(90deg, rgba(8,15,38,.9), rgba(8,15,38,.55) 80%, rgba(8,15,38,0)); animation-name: sysToastIn; }
+  background: linear-gradient(90deg, rgba(8,15,38,.92), rgba(8,15,38,.88)); animation-name: sysToastIn; } /* Hebrew starts at the far end, where the English card fades out: the signs of the city showed through the words */
 html[dir=rtl] body.touch-ui .sys-toast.out { animation-name: sysToastOut; }
 html[dir=rtl] body.touch-ui .sys-toast.gold, html[dir=rtl] body.touch-ui .sys-toast.ach { border-left-color: var(--sys-gold); }
 html[dir=rtl] body.touch-ui .sys-toast.cyan { border-left-color: var(--sys-cyan); }

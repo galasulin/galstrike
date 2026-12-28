@@ -110,7 +110,8 @@ export function createUI({ camera, audio }) {
           // a touch screen has the news on the left, where the prompt may land: it moves to the right of them, on the other side of the object
           const news = active && document.body.classList.contains('touch-ui') ? el.toasts.getBoundingClientRect() : null, w = el.prompt.offsetWidth, x0 = rtl ? Math.max(320, sx) - w : Math.min(innerWidth - 320, sx);
           aside = !!news && news.height > 0 && x0 < news.right + 8 && x0 + w > news.left && Math.abs(Math.max(80, Math.min(innerHeight * 0.62, sy)) - (news.top + news.bottom) / 2) < news.height / 2 + 34;
-          const pk = (aside ? Math.max(news.right + 12, sx + (rtl ? 52 : 0)) : rtl ? Math.max(320, sx) : Math.min(innerWidth - 320, sx)).toFixed(0) + '|' + Math.max(80, Math.min(innerHeight * 0.62, sy)).toFixed(0);
+          const map = aside && document.querySelector('#hud .mm-wrap')?.getBoundingClientRect(), room = (map?.width ? map.left : innerWidth) - w - 10; // and it stays left of the minimap
+          const pk = (aside ? Math.max(news.right + 12, Math.min(room, sx + (rtl ? 52 : 0))) : rtl ? Math.max(320, sx) : Math.min(innerWidth - 320, sx)).toFixed(0) + '|' + Math.max(80, Math.min(innerHeight * 0.62, sy)).toFixed(0);
           if (pk !== promptPos) { promptPos = pk; const [l, t] = pk.split('|'); el.prompt.style.left = l + 'px'; el.prompt.style.top = t + 'px'; el.prompt.style.bottom = 'auto'; }
           anchored = true;
         }
