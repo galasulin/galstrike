@@ -53,6 +53,25 @@ export function sortStrips(pos, index) {
   return { index: out, strips };
 }
 
+// The far shores lie on both sides of the island in one mesh, so a strip across the map always counted as near: from the
+// middle of the island both shores were drawn although each is beyond the haze. Two meshes over the same points, one per side.
+const SHORES = /^(farCity|farCityRoofs|farCityMass|farBulkheads)$/;
+export function splitShores(root) {
+  const L = []; root.traverse(o => { if (o.isMesh && SHORES.test(o.name) && !o.isInstancedMesh && o.geometry.index && !Array.isArray(o.material) && !o.children.length) L.push(o); });
+  for (const o of L) {
+    const g = o.geometry, ix = g.index, p = g.attributes.position, side = [[], []]; o.updateWorldMatrix(true, false);
+    for (let t = 0; t < ix.count; t += 3) {
+      let x = 0; for (let k = 0; k < 3; k++) x += _p.fromBufferAttribute(p, ix.getX(t + k)).applyMatrix4(o.matrixWorld).x;
+      side[x < 0 ? 0 : 1].push(ix.getX(t), ix.getX(t + 1), ix.getX(t + 2));
+    }
+    if (!side[0].length || !side[1].length) continue;
+    const [a, b] = side.map(s => new THREE.BufferAttribute(new ix.array.constructor(s), 1)), h = new THREE.BufferGeometry();
+    for (const k in g.attributes) h.setAttribute(k, g.attributes[k]);
+    g.setIndex(a); h.setIndex(b); h.boundingBox = g.boundingBox?.clone() ?? null; h.boundingSphere = g.boundingSphere?.clone() ?? null;
+    const m = o.clone(); m.geometry = h; o.parent.add(m);
+  }
+}
+
 // [start, count] from the first to the last strip that passes
 export function stripRange(strips, test) {
   let a = -1, b = -1;
@@ -172,7 +191,7 @@ export function farTiles(root, far, margin = 60) {
 
 // returns update(camera), once per frame
 export function limitToPhone(root, far) {
-  const each = [], jobs = [], near = [], roof = [];
+  const each = [], jobs = [], near = [], roof = [], trees = []; splitShores(root);
   root.traverse(o => {
     if (o.name === 'hinterland') o.visible = false;
     else if (INSTANCED[o.name] && o.geometry?.isInstancedBufferGeometry) jobs.push(() => each.push(instanced(o, INSTANCED[o.name])));
@@ -185,6 +204,7 @@ export function limitToPhone(root, far) {
     if (o.isInstancedMesh && (o.userData.pool || /^(veh|people-[mf]_|highwayVeh)|^roof-trees$/.test(o.name))) drawOnlyIfSeen(o);
     if (o.isInstancedMesh && o.castShadow && (o.userData.pool || /^veh-|^roof-trees$|^ts(Greens|Hedges|Planters|Bollards|Trash|Cafe)$/.test(o.name))) shadowOnlyIfSeen(o);
     if (o.isMesh && o.material?.transparent && o.material.side === THREE.DoubleSide && /^ts(Spill|Halo)$/.test(o.name)) o.material.forceSinglePass = true; // light added to light: the order of the two sides does not matter
+    if (o.isInstancedMesh && o.name === 'roof-trees') { if (!o.boundingSphere) o.computeBoundingSphere(); const s = o.boundingSphere.clone().applyMatrix4(o.matrixWorld); trees.push({ o, s, on: o.layers.mask }); }
     if (o.isMesh && ROOF_ONLY.test(o.name)) roof.push(o); // (also the tiles that are off right now)
     if (o.isMesh && !o.isInstancedMesh && o.visible && !o.geometry.isInstancedBufferGeometry) {
       const r = SMALL[o.name] ?? REACH.find(([re]) => re.test(o.name))?.[1];
@@ -198,6 +218,7 @@ export function limitToPhone(root, far) {
     (tiles ??= farTiles(root, far))(camera); for (const f of each) f(camera);
     eye.setFromMatrixPosition(camera.matrixWorld);
     if (above !== eye.y > 8) { above = eye.y > 8; for (const o of roof) o.userData.on ??= o.layers.mask, o.layers.mask = above ? o.userData.on : 0; } // layers: the tiles set visible themselves
+    for (const { o, s, on } of trees) o.layers.mask = above || Math.hypot(s.center.x - eye.x, s.center.z - eye.z) < s.radius + 120 ? on : 0; // from the street a tree on a roof is behind the edge of the roof, or behind the next house
     if ((eye.x - last.x) ** 2 + (eye.z - last.z) ** 2 >= 1600) { last.copy(eye); for (const f of near) f(eye); }
   };
 }

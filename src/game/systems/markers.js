@@ -237,7 +237,7 @@ export function createMarkers(scene, renderer) {
     list.forEach((b, i) => { const k = Math.floor(b.pos.x / 400) + ',' + Math.floor(b.pos.z / 400); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); });
     const q = new THREE.Quaternion(), qr = new THREE.Quaternion(), m = new THREE.Matrix4(), s = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
     for (const idx of cells.values()) {
-      const mesh = new THREE.InstancedMesh(packGeo, packMat, idx.length); mesh.castShadow = !FAR; mesh.receiveShadow = true; mesh.name = 'backpacks';
+      const mesh = new THREE.InstancedMesh(packGeo, packMat, idx.length); mesh.castShadow = !FAR; mesh.receiveShadow = true; mesh.name = 'backpacks'; mesh.userData.at = idx.map(i => list[i].pos);
       idx.forEach((i, j) => {
         const b = list[i];
         q.setFromUnitVectors(_z, b.normal);
@@ -331,6 +331,9 @@ export function createMarkers(scene, renderer) {
           T.beam.visible = u.uFade.value > 0.01 && (l < 0.5 || ((T.g.position.x - camera.position.x) * _fwd.x + (T.g.position.z - camera.position.z) * _fwd.z) / l > -20);
         }
         const bs = THREE.MathUtils.clamp(d / 260, 1, 5) * (1 + T.flare * 2); T.beam.scale.set(bs, 1, bs);
+      }
+      if (FAR && camera && packs) for (const m of packs.children) { // phone: a pack is half a metre wide; a cell with none within 150 m costs no draw call (they are made after world/phonefar.js has looked at the city)
+        m.visible = m.userData.at.some(p => Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 150);
       }
       if (FAR && camera && stMesh) { // phone: an entrance is 3 m tall, its lamps and sign are smaller still
         let d = 1e9; for (const p of stations) d = Math.min(d, Math.hypot(p.x - camera.position.x, p.z - camera.position.z));
