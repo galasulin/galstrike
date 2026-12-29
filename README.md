@@ -65,7 +65,7 @@
 
 GalStrike is a real-time 3D action game in the browser. You traverse a Manhattan-style island that is generated on your machine at load time: thousands of buildings, dressed rooftops, parks, Times Square, bridges, traffic and crowds. On top of the traversal sits an open-world layer (research towers, districts, fast travel, collectibles, XP, a skill tree), a melee combat system, 8 story missions and 21 achievements.
 
-There is no install and no plugin. The project is also a demonstration of agentic AI development: the code was written by **AI coding agents** under human direction, on a large, performance-critical codebase of about 53,500 lines.
+There is no install and no plugin. The project is also a demonstration of agentic AI development: the code was written by **AI coding agents** under human direction, on a large, performance-critical codebase of about 58,200 lines.
 
 > [!TIP]
 > **Best experience:** desktop Chrome or Edge with a dedicated GPU. On a laptop with two GPUs, set Chrome to the high-performance GPU (NVIDIA Control Panel → *Manage 3D settings* → *Program Settings* → Chrome → *High-performance NVIDIA processor*). The first load takes about a minute: the city is generated on your machine.
@@ -152,18 +152,18 @@ flowchart LR
 
 | Module | Files | Lines | What it does |
 |---|---:|---:|---|
-| `src/world/` | 52 | 32,057 | City layout, buildings, facades, rooftops, Times Square, parks, bridges, waterfront, signage, collision, traffic and crowds |
-| `src/player/` | 21 | 8,611 | Traversal state machine, rope physics, web visuals, camera, input, animation rig and gait |
-| `src/game/` | 29 | 6,763 | Open-world systems (towers, crimes, missions, achievements, suits, progression, save, audio, photo mode) and combat |
-| `src/ui/` | 20 | 4,011 | HUD, minimap, pause-menu pages, start screen, i18n, touch controls |
-| `src/render/` | 14 | 4,875 | Post-processing pipeline, cascaded shadows, sky and clouds, time of day, quality presets, shader warm-up |
-| `src/` (root) | 3 | 491 | `main.js` (renderer, loop, dynamic resolution), `shots.js` (deterministic capture poses) and `sw.template.js` (offline cache) |
+| `src/world/` | 58 | 32,743 | City layout, buildings, facades, rooftops, Times Square, parks, bridges, waterfront, signage, collision, traffic and crowds |
+| `src/player/` | 21 | 8,616 | Traversal state machine, rope physics, web visuals, camera, input, animation rig and gait |
+| `src/game/` | 29 | 6,870 | Open-world systems (towers, crimes, missions, achievements, suits, progression, save, audio, photo mode) and combat |
+| `src/ui/` | 21 | 4,112 | HUD, minimap, pause-menu pages, start screen, i18n, touch controls |
+| `src/render/` | 20 | 5,330 | Post-processing pipeline, cascaded shadows, sky and clouds, time of day, quality presets, shader warm-up |
+| `src/` (root) | 3 | 520 | `main.js` (renderer, loop, dynamic resolution), `shots.js` (deterministic capture poses) and `sw.template.js` (offline cache) |
 
 ## Technical parameters
 
 | Parameter | Value |
 |---|---|
-| Source | 139 files in `src/` (137 JavaScript ES modules, 2 CSS), 56,808 lines |
+| Source | 152 files in `src/` (150 JavaScript ES modules, 2 CSS), 58,191 lines |
 | Runtime dependencies | `three` ^0.186.0, `n8ao` ^2.0.1, `@fontsource/secular-one`, `@fontsource-variable/heebo` |
 | Build | Vite ^8.3.0, `build.target: esnext`; base path `/galstrike/` when `GH_PAGES=1` |
 | Node.js (local build) | 20.19+ or 22.12+; CI builds on Node 22 |
